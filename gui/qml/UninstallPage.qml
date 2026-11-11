@@ -5,13 +5,13 @@ import org.kde.kirigami as Kirigami
 import Preen 1.0
 import "Format.js" as Format
 
-// Installed apps from every source. Choosing one opens its removal plan in the next column.
+// Installed apps from every source. Checked apps share one removal plan.
 Kirigami.ScrollablePage {
     id: page
     title: "Uninstall"
 
     property var apps: []
-    property string openedId: ""
+    property var selectedIds: []
     property bool loading: true
     readonly property var sorts: [
         { text: "Name", by: (a, b) => a.label.localeCompare(b.label) },
@@ -21,7 +21,9 @@ Kirigami.ScrollablePage {
     ]
     readonly property var shown: {
         const q = search.text.trim().toLowerCase()
-        const list = q === "" ? apps.slice() : apps.filter(a => a.label.toLowerCase().includes(q) || a.id.toLowerCase().includes(q))
+        const list = apps.filter(a =>
+            (!userInstalled.checked || a.user_installed) &&
+            (q === "" || a.label.toLowerCase().includes(q) || a.id.toLowerCase().includes(q)))
         return list.sort(sorts[sortBox.currentIndex].by)
     }
 
@@ -43,8 +45,32 @@ Kirigami.ScrollablePage {
         return parts.join(" · ")
     }
 
+    function toggleApp(id) {
+        selectedIds = selectedIds.includes(id) ? selectedIds.filter(value => value !== id) : selectedIds.concat([id])
+    }
+
+    function openPlan() {
+        const selected = apps.filter(a => selectedIds.includes(a.id))
+        if (selected.length === 0)
+            return
+        const label = selected.length === 1 ? selected[0].label : Format.plural(selected.length, "app")
+        pageStack.pop(page)
+        const plan = pageStack.push(Qt.resolvedUrl("ScanPage.qml"), {
+            title: label,
+            command: "uninstall",
+            extraArgs: selected.map(a => a.id),
+            applyText: "Uninstall",
+            trash: true,
+            heroCaption: "to remove",
+            scanningText: selected.length === 1 ? "Finding " + label + " and its leftovers…" : "Scanning selected apps and their leftovers…",
+            emptyText: "Nothing to remove"
+        })
+        plan.applied.connect(page.load)
+    }
+
     function load() {
         loading = true
+        selectedIds = []
         page.apps = []
         collected = []
         engine.run(["uninstall", "--list"])
@@ -76,21 +102,40 @@ Kirigami.ScrollablePage {
             color: Kirigami.Theme.backgroundColor
             Kirigami.Separator { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } }
         }
-        contentItem: RowLayout {
+        contentItem: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
-            Kirigami.SearchField {
-                id: search
-                placeholderText: page.loading ? "Finding installed apps…" : "Search " + Format.plural(page.apps.length, "app")
-                Layout.fillWidth: true
+            RowLayout {
+                Kirigami.SearchField {
+                    id: search
+                    placeholderText: page.loading ? "Finding installed apps…" : "Search " + Format.plural(page.apps.length, "app")
+                    Layout.fillWidth: true
+                }
+                QQC2.Label {
+                    text: "Sort by"
+                    color: Kirigami.Theme.disabledTextColor
+                }
+                QQC2.ComboBox {
+                    id: sortBox
+                    model: page.sorts.map(s => s.text)
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 10
+                }
             }
-            QQC2.Label {
-                text: "Sort by"
-                color: Kirigami.Theme.disabledTextColor
-            }
-            QQC2.ComboBox {
-                id: sortBox
-                model: page.sorts.map(s => s.text)
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 10
+            RowLayout {
+                QQC2.CheckBox {
+                    id: userInstalled
+                    text: "User installed only"
+                    onToggled: {
+                        if (checked)
+                            page.selectedIds = page.apps.filter(a => a.user_installed && page.selectedIds.includes(a.id)).map(a => a.id)
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                QQC2.Button {
+                    text: page.selectedIds.length ? "Uninstall (" + page.selectedIds.length + ")" : "Uninstall"
+                    icon.name: "edit-delete"
+                    enabled: !page.loading && page.selectedIds.length > 0
+                    onClicked: page.openPlan()
+                }
             }
         }
     }
@@ -104,28 +149,18 @@ Kirigami.ScrollablePage {
         delegate: QQC2.ItemDelegate {
             id: row
             required property var modelData
-            required property int index
             width: ListView.view.width
-            highlighted: modelData.id === page.openedId
+            highlighted: page.selectedIds.includes(modelData.id)
             enabled: !modelData.disabled
-            onClicked: {
-                page.openedId = modelData.id
-                pageStack.pop(page)
-                const plan = pageStack.push(Qt.resolvedUrl("ScanPage.qml"), {
-                    title: modelData.label,
-                    command: "uninstall",
-                    extraArgs: [modelData.id],
-                    applyText: "Uninstall",
-                    trash: true,
-                    heroCaption: "to remove",
-                    scanningText: "Finding " + modelData.label + " and its leftovers…",
-                    emptyText: "Nothing to remove"
-                })
-                plan.applied.connect(page.load)
-            }
+            onClicked: page.toggleApp(modelData.id)
 
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
+                QQC2.CheckBox {
+                    checked: row.highlighted
+                    Accessible.name: row.modelData.label
+                    onToggled: page.toggleApp(row.modelData.id)
+                }
                 Kirigami.Icon {
                     source: row.modelData.icon || "application-x-executable"
                     fallback: "application-x-executable"
@@ -165,7 +200,8 @@ Kirigami.ScrollablePage {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: !page.loading && list.count === 0
             icon.name: "search"
-            text: page.apps.length === 0 ? "No apps found" : "No app matches “" + search.text + "”"
+            text: search.text.trim() !== "" ? "No app matches “" + search.text + "”"
+                : userInstalled.checked ? "No user-installed apps found" : "No apps found"
         }
     }
 }

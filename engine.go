@@ -36,6 +36,10 @@ type Item struct {
 	Installed int64   `json:"installed,omitempty"` // apps: install or last update time (unix seconds)
 	LastUsed  int64   `json:"last_used,omitempty"` // apps: last launch, estimated (unix seconds)
 
+	UserInstalled bool     `json:"user_installed,omitempty"`
+	Requires      []string `json:"requires,omitempty"`
+
+	requires []*Item      // batch leftovers require all associated removals
 	action   string       // helper action for root items
 	required bool         // if this item fails, apply nothing after it
 	apply    func() error // user-level items; nil means remove Entries permanently
@@ -177,6 +181,18 @@ func runPlan(cmd, title string, items []*Item, o *opts, trash bool) error {
 			it.Selected = o.only[it.ID]
 		case o.all:
 			it.Selected = true
+		}
+	}
+	selected := make(map[string]bool, len(items))
+	for _, it := range items {
+		selected[it.ID] = it.Selected
+	}
+	for _, it := range items {
+		for _, required := range it.Requires {
+			if !selected[required] {
+				it.Selected = false
+				break
+			}
 		}
 	}
 	sort.SliceStable(items, func(i, j int) bool {

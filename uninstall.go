@@ -1,6 +1,9 @@
 package main
 
 import (
+	"bufio"
+	"compress/gzip"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -23,6 +26,7 @@ type App struct {
 	names                  map[string]bool // lowercase names used to find leftovers
 	browser                bool
 	protected              string
+	systemInstalled        bool
 }
 
 var sourceLabel = map[string]string{
@@ -43,7 +47,7 @@ func cmdUninstall(args []string) error {
 		sortApps(apps, *sortBy)
 		for _, a := range apps {
 			it := &Item{ID: a.ID, Group: sourceLabel[a.Source], Label: a.Name, Bytes: a.Bytes, Icon: a.Icon, Risk: "review",
-				Note: a.protected, Disabled: a.protected != "", Installed: a.Installed, LastUsed: a.LastUsed}
+				Note: a.protected, Disabled: a.protected != "", UserInstalled: a.protected == "" && !a.systemInstalled, Installed: a.Installed, LastUsed: a.LastUsed}
 			emit(Event{Type: "item", Item: it})
 			note := ""
 			if a.protected != "" {
@@ -57,18 +61,53 @@ func cmdUninstall(args []string) error {
 		}
 		return nil
 	}
-	var app *App
-	for _, a := range apps {
-		if a.ID == fs.Arg(0) {
-			app = a
+	return uninstallPlan(apps, fs.Args(), *withData, o)
+}
+
+func uninstallPlan(apps []*App, ids []string, withData bool, o *opts) error {
+	byID := make(map[string]*App, len(apps))
+	for _, app := range apps {
+		byID[app.ID] = app
+	}
+	selected := make([]*App, 0, len(ids))
+	for _, id := range ids {
+		app := byID[id]
+		if app == nil {
+			return fmt.Errorf("no installed app with id %q (see preen uninstall --list)", id)
+		}
+		selected = append(selected, app)
+		delete(byID, id)
+	}
+
+	title := "Uninstall " + plural(len(selected), "app")
+	if len(selected) == 1 {
+		title = "Uninstall " + selected[0].Name
+	}
+	var items []*Item
+	leftoverItems := map[string]*Item{}
+	for _, app := range selected {
+		remove := removalItem(app)
+		if len(selected) > 1 {
+			remove.ID = "app:" + base64.RawURLEncoding.EncodeToString([]byte(app.ID))
+		}
+		items = append(items, remove)
+		for _, item := range leftovers(app, apps, withData) {
+			if len(selected) > 1 {
+				if remove.Disabled {
+					continue
+				}
+				if existing := leftoverItems[item.ID]; existing != nil {
+					existing.Requires = append(existing.Requires, remove.ID)
+					existing.Selected = existing.Selected && item.Selected
+					continue
+				}
+				item.Requires = []string{remove.ID}
+				leftoverItems[item.ID] = item
+			}
+			items = append(items, item)
 		}
 	}
-	if app == nil {
-		return fmt.Errorf("no installed app with id %q (see preen uninstall --list)", fs.Arg(0))
-	}
-	items := []*Item{removalItem(app)}
-	items = append(items, leftovers(app, apps, *withData)...)
-	return runPlan("uninstall", "Uninstall "+app.Name, items, o, true)
+	return runPlan("uninstall", title, items, o, true)
 }
 
 // removalItem is the step that removes the app itself; everything else depends on it.
@@ -282,6 +321,33 @@ var desktopDirs = []string{
 	"/usr/local/share/applications", "/usr/share/applications",
 }
 
+// markInstallerPackages reads Ubuntu's original package inventory when available.
+func markInstallerPackages(apps map[string]*App) {
+	file, err := os.Open("/var/log/installer/initial-status.gz")
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	reader, err := gzip.NewReader(file)
+	if err != nil {
+		return
+	}
+	defer reader.Close()
+
+	var app *App
+	scanner := bufio.NewScanner(reader)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if pkg, ok := strings.CutPrefix(line, "Package: "); ok {
+			app = apps["apt:"+pkg]
+		} else if line == "" {
+			app = nil
+		} else if app != nil && strings.HasSuffix(line, " ok installed") && strings.HasPrefix(line, "Status: ") {
+			app.systemInstalled = true
+		}
+	}
+}
+
 func listApps() []*App {
 	seen := map[string]bool{}
 	byID := map[string]*App{}
@@ -353,6 +419,14 @@ func listApps() []*App {
 			byID[id].names[pkg] = true
 		}
 	}
+	if len(apts) > 0 {
+		markInstallerPackages(byID)
+		for _, pkg := range strings.Fields(cmdOut("apt-mark", "showauto")) {
+			if app := byID["apt:"+pkg]; app != nil {
+				app.systemInstalled = true
+			}
+		}
+	}
 	info := cmdOutAny("dpkg-query", append([]string{"-W", "-f=${Package}|${Priority}|${Essential}|${Installed-Size}\n"}, apts...)...)
 	for _, l := range strings.Split(info, "\n") {
 		f := strings.Split(l, "|")
@@ -368,6 +442,12 @@ func listApps() []*App {
 		a.Bytes = kb * 1024
 		if f[2] == "yes" || f[1] == "required" || f[1] == "important" || matchesAny(f[0], protectedPkgs) {
 			a.protected = "part of the system"
+		}
+	}
+	for _, path := range globs("/var/lib/snapd/seed/snaps/*.snap") {
+		name, _, _ := strings.Cut(filepath.Base(path), "_")
+		if app := byID["snap:"+name]; app != nil {
+			app.systemInstalled = true
 		}
 	}
 	snapRev := map[string]string{}

@@ -72,8 +72,29 @@ Kirigami.ScrollablePage {
         engine.run(args.concat(extraArgs))
     }
 
+    function canSelect(it) {
+        if (it.disabled)
+            return false
+        const required = JSON.parse(it.requires)
+        for (let i = 0; i < items.count; i++) {
+            const candidate = items.get(i)
+            if (required.includes(candidate.id) && !candidate.selected)
+                return false
+        }
+        return true
+    }
+
     function setSelected(i, on) {
+        const item = items.get(i)
+        if (on && !canSelect(item))
+            return
         items.setProperty(i, "selected", on)
+        if (!on) {
+            for (let j = 0; j < items.count; j++) {
+                if (JSON.parse(items.get(j).requires).includes(item.id))
+                    items.setProperty(j, "selected", false)
+            }
+        }
         recount()
     }
 
@@ -113,7 +134,7 @@ Kirigami.ScrollablePage {
             items.append({
                 id: it.id, group: it.group, label: it.label, bytes: it.bytes || 0, risk: it.risk || "safe",
                 selected: !!it.selected, disabled: !!it.disabled, root: !!it.root, note: it.note || "",
-                icon: it.icon || "", entries: JSON.stringify(it.entries || []), result: "", message: ""
+                requires: JSON.stringify(it.requires || []), icon: it.icon || "", entries: JSON.stringify(it.entries || []), result: "", message: ""
             })
             break
         }
@@ -289,6 +310,7 @@ Kirigami.ScrollablePage {
                     checked: row.model.selected
                     enabled: !row.model.disabled && page.phase === "ready"
                     visible: row.model.result === "" && row.model.risk !== "info"
+                    nextCheckState: () => checked || !page.canSelect(row.model) ? Qt.Unchecked : Qt.Checked
                     onToggled: page.setSelected(row.index, checked)
                 }
                 Kirigami.Icon {

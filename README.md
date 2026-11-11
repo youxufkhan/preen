@@ -30,6 +30,8 @@ Clean, uninstall, analyze, and monitor Linux from one application. Preen is buil
 
 Every removal is presented for review before execution. Nothing runs in the background.
 
+See the [changelog](CHANGELOG.md) for release history.
+
 ## Interface and screenshots
 
 | Overview & Telemetry | Clean Scan |
@@ -101,8 +103,8 @@ curl -fsSL https://preen.yousufkhan.uk/install.sh | sh
 Or install the package manually on Ubuntu or Kubuntu:
 
 ```bash
-wget https://github.com/youxufkhan/preen/releases/download/v0.1.2/preen_0.1.2_amd64.deb
-sudo apt install ./preen_0.1.2_amd64.deb
+wget https://github.com/youxufkhan/preen/releases/download/v0.1.3/preen_0.1.3_amd64.deb
+sudo apt install ./preen_0.1.3_amd64.deb
 ```
 
 On other distributions, use the command-line engine on its own (`preen-linux-amd64` on the [releases page](https://github.com/youxufkhan/preen/releases)) or build from source (see Build below).
