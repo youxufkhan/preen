@@ -457,7 +457,7 @@ func TestHelperCommand(t *testing.T) {
 		t.Errorf("installed: %s", got)
 	}
 	got = strings.Join(helperCommand("/tmp/.mount_x/usr/bin/preen", "/home/u/Preen.AppImage", "/tmp/.mount_x", false, []string{"apt-clean"}), " ")
-	if got != "pkexec /home/u/Preen.AppImage --appimage-extract-and-run helper apt-clean" {
+	if got != "pkexec /home/u/Preen.AppImage helper apt-clean" {
 		t.Errorf("appimage: %s", got)
 	}
 	// a stray APPIMAGE variable outside an AppImage changes nothing

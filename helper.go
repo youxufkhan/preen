@@ -20,12 +20,15 @@ var errAuthCancelled = errors.New("administrator authentication was cancelled")
 // runHelper runs `preen helper <actions...>` as root through pkexec (one
 // password prompt for the whole batch) and returns each action's result.
 // helperCommand is the argv that runs the helper as root. Inside an AppImage the engine
-// lives in a FUSE mount that root cannot read, so root runs the AppImage itself, extracted;
-// its entry point hands "helper" to the engine.
+// lives in the user's FUSE mount, which root cannot read, so root runs the AppImage file
+// itself and mounts it privately; its entry point hands "helper" to the engine. Never
+// --appimage-extract-and-run: that unpacks into a shared temp folder another user could plant.
+// shortcut: the AppImage file is the user's own, so code running as the user could swap it
+// before the password prompt; the .deb and distro packages install a root-owned binary instead.
 func helperCommand(self, appimage, appdir string, root bool, actions []string) []string {
 	args := append([]string{"helper"}, actions...)
 	if appdir != "" && strings.HasPrefix(self, appdir+"/") && filepath.IsAbs(appimage) {
-		self, args = appimage, append([]string{"--appimage-extract-and-run"}, args...)
+		self = appimage
 	}
 	if root {
 		return append([]string{self}, args...)
