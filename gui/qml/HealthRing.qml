@@ -7,7 +7,7 @@ Item {
     id: ring
 
     property real value: 0 // 0..100
-    readonly property color tone: value >= 85 ? Kirigami.Theme.positiveTextColor
+    property color tone: value >= 85 ? Kirigami.Theme.positiveTextColor
                                 : value >= 65 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.negativeTextColor
     property real shown: value
     Behavior on shown {

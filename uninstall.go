@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"syscall"
@@ -31,7 +32,7 @@ type App struct {
 
 var sourceLabel = map[string]string{
 	"apt": "Ubuntu package", "snap": "Snap", "flatpak": "Flatpak", "flatpak-user": "Flatpak (user)",
-	"appimage": "AppImage", "local": "Launcher only",
+	"appimage": "AppImage", "local": "Launcher only", "pkg": "System package",
 }
 
 func cmdUninstall(args []string) error {
@@ -57,7 +58,7 @@ func cmdUninstall(args []string) error {
 		}
 		emit(Event{Type: "done", Count: len(apps)})
 		if !*list && !jsonOut {
-			say("\nRun: preen uninstall <id>  (add --dry-run to preview)")
+			say("\nRun: preen uninstall <id>  (preview first: preen uninstall --dry-run <id>)")
 		}
 		return nil
 	}
@@ -69,50 +70,127 @@ func uninstallPlan(apps []*App, ids []string, withData bool, o *opts) error {
 	for _, app := range apps {
 		byID[app.ID] = app
 	}
-	selected := make([]*App, 0, len(ids))
+	var selected []*App
+	chosen := map[string]bool{}
 	for _, id := range ids {
+		if strings.HasPrefix(id, "-") {
+			return fmt.Errorf("%q looks like a flag: put flags before app ids (preen uninstall --dry-run <id>)", id)
+		}
 		app := byID[id]
 		if app == nil {
 			return fmt.Errorf("no installed app with id %q (see preen uninstall --list)", id)
 		}
-		selected = append(selected, app)
-		delete(byID, id)
+		if !chosen[id] {
+			chosen[id] = true
+			selected = append(selected, app)
+		}
 	}
-
 	title := "Uninstall " + plural(len(selected), "app")
 	if len(selected) == 1 {
 		title = "Uninstall " + selected[0].Name
 	}
+	removals := make([]*Item, len(selected))
+	for i, app := range selected {
+		removals[i] = removalItem(app)
+		if len(selected) > 1 {
+			removals[i].ID = "app:" + base64.RawURLEncoding.EncodeToString([]byte(app.ID))
+		}
+	}
+	var stay []*App // apps that remain installed, including picked ones Preen can't remove: a leftover they also use is not selected
+	for _, app := range apps {
+		if !chosen[app.ID] {
+			stay = append(stay, app)
+		}
+	}
+	for i, app := range selected {
+		if removals[i].Disabled {
+			stay = append(stay, app)
+		}
+	}
+	host := aptHosts(selected, removals)
+	foldedNames := map[int][]string{}
+	for i, h := range host {
+		foldedNames[h] = append(foldedNames[h], selected[i].Name)
+	}
+	for h, names := range foldedNames {
+		slices.Sort(names)
+		note := "also removes " + strings.Join(names, ", ")
+		if n := len(removals[h].Entries) - 1 - len(names); n > 0 {
+			note += " and " + plural(n, "dependent package")
+		}
+		removals[h].Note = note
+	}
 	var items []*Item
 	leftoverItems := map[string]*Item{}
-	for _, app := range selected {
-		remove := removalItem(app)
-		if len(selected) > 1 {
-			remove.ID = "app:" + base64.RawURLEncoding.EncodeToString([]byte(app.ID))
+	for i, app := range selected {
+		remove := removals[i]
+		if h, folded := host[i]; folded {
+			remove = removals[h]
+		} else {
+			items = append(items, remove)
 		}
-		items = append(items, remove)
-		for _, item := range leftovers(app, apps, withData) {
-			if len(selected) > 1 {
-				if remove.Disabled {
-					continue
-				}
-				if existing := leftoverItems[item.ID]; existing != nil {
+		if remove.Disabled {
+			continue // the app stays, so its files stay too
+		}
+		for _, item := range leftovers(app, stay, withData) {
+			if existing := leftoverItems[item.ID]; existing != nil {
+				if !slices.Contains(existing.Requires, remove.ID) {
 					existing.Requires = append(existing.Requires, remove.ID)
-					existing.Selected = existing.Selected && item.Selected
-					continue
 				}
-				item.Requires = []string{remove.ID}
-				leftoverItems[item.ID] = item
+				existing.Selected = existing.Selected && item.Selected
+				continue
 			}
+			item.Requires = []string{remove.ID}
+			leftoverItems[item.ID] = item
 			items = append(items, item)
 		}
 	}
 	return runPlan("uninstall", title, items, o, true)
 }
 
+// aptHosts maps each selected package app (apt, or dnf/pacman/zypper) whose package another
+// selected app's removal already takes with it to that app, so the package manager is asked
+// once and sizes are counted once.
+// When two apps remove each other, the one listed first is kept.
+func aptHosts(apps []*App, removals []*Item) map[int]int {
+	pkg := func(i int) string {
+		if ref, ok := strings.CutPrefix(apps[i].ID, "apt:"); ok {
+			return ref
+		}
+		if ref, ok := strings.CutPrefix(apps[i].ID, "pkg:"); ok {
+			return ref
+		}
+		return ""
+	}
+	removes := func(j int, p string) bool {
+		return p != "" && pkg(j) != "" && !removals[j].Disabled &&
+			slices.ContainsFunc(removals[j].Entries, func(e Entry) bool { return e.Path == p })
+	}
+	host := map[int]int{}
+	for i := range apps {
+		for j := range apps {
+			if i != j && removes(j, pkg(i)) && !(removes(i, pkg(j)) && i < j) {
+				host[i] = j
+				break
+			}
+		}
+	}
+	for i, h := range host { // follow chains to an app that is itself kept
+		for n := 0; n < len(apps); n++ {
+			next, folded := host[h]
+			if !folded {
+				break
+			}
+			h = next
+		}
+		host[i] = h
+	}
+	return host
+}
+
 // removalItem is the step that removes the app itself; everything else depends on it.
 func removalItem(a *App) *Item {
-	it := &Item{ID: "app", Group: "Apps", Label: "Remove " + a.Name + " (" + sourceLabel[a.Source] + ")", Risk: "safe", Selected: true, required: true, Icon: a.Icon}
+	it := &Item{ID: "app", Group: "Apps", Label: "Remove " + a.Name + " (" + sourceLabel[a.Source] + ")", Risk: "safe", Selected: true, Icon: a.Icon}
 	kind, ref, _ := strings.Cut(a.ID, ":")
 	switch kind {
 	case "apt":
@@ -123,6 +201,20 @@ func removalItem(a *App) *Item {
 		it.Entries = pkgEntries(simulateRemoval(ref))
 		if n := len(it.Entries) - 1; n > 0 && !it.Disabled {
 			it.Note = fmt.Sprintf("apt also removes %s", plural(n, "dependent package"))
+		}
+	case "pkg":
+		b := pkgBackend()
+		it.Root, it.action = true, "pkg-remove:"+ref
+		if err := checkNativeRemovable(b, ref); err != nil {
+			it.Disabled, it.Selected, it.Note = true, false, err.Error()
+		} else if removed := nativeSimulate(b, ref); len(removed) > 0 {
+			it.Entries = nativeEntries(b, removed)
+			if n := len(it.Entries) - 1; n > 0 {
+				it.Note = fmt.Sprintf("also removes %s", plural(n, "dependent package"))
+			}
+		} else { // dnf and zypper only simulate as root
+			it.Entries = nativeEntries(b, []string{ref})
+			it.Note = "packages that need it are checked when you confirm"
 		}
 	case "snap":
 		it.Root, it.action = true, "snap-remove:"+ref
@@ -149,7 +241,7 @@ func removalItem(a *App) *Item {
 		}
 	}
 	it.Bytes = a.Bytes
-	if kind == "apt" && len(it.Entries) > 0 {
+	if (kind == "apt" || kind == "pkg") && len(it.Entries) > 0 {
 		it.Bytes = sum(it.Entries)
 	}
 	return it
@@ -165,13 +257,14 @@ var genericNames = map[string]bool{
 }
 
 // leftovers finds files the app left in the user's home. Caches are selected;
-// settings and data are kept unless withData (browser profiles always kept).
-func leftovers(a *App, all []*App, withData bool) []*Item {
+// settings and data are selected only with withData, and browser profiles never are.
+// stay lists the apps that remain installed: a folder one of them also uses is not selected.
+func leftovers(a *App, stay []*App, withData bool) []*Item {
 	if a.Source == "snap" || strings.HasPrefix(a.Source, "flatpak") {
 		return nil // snapd and flatpak --delete-data remove their own data folders
 	}
 	others := map[string]string{}
-	for _, o := range all {
+	for _, o := range stay {
 		if o.ID != a.ID {
 			for n := range o.names {
 				others[n] = o.Name
@@ -213,7 +306,7 @@ func leftovers(a *App, all []*App, withData bool) []*Item {
 			addPath(p, "launcher")
 		}
 	}
-	if a.Source == "apt" {
+	if a.Source == "apt" || a.Source == "pkg" {
 		for _, d := range a.Desktops {
 			if p := expand("~/.local/share/applications/" + filepath.Base(d)); exists(p) {
 				addPath(p, "launcher")
@@ -321,21 +414,25 @@ var desktopDirs = []string{
 	"/usr/local/share/applications", "/usr/share/applications",
 }
 
-// markInstallerPackages reads Ubuntu's original package inventory when available.
-func markInstallerPackages(apps map[string]*App) {
-	file, err := os.Open("/var/log/installer/initial-status.gz")
+const installerStatus = "/var/log/installer/initial-status.gz"
+
+// markInstallerPackages marks apps whose package came with the system, from the
+// installer's package inventory. It reports whether the inventory could be read.
+func markInstallerPackages(apps map[string]*App, path string) bool {
+	file, err := os.Open(path)
 	if err != nil {
-		return
+		return false
 	}
 	defer file.Close()
 	reader, err := gzip.NewReader(file)
 	if err != nil {
-		return
+		return false
 	}
 	defer reader.Close()
 
 	var app *App
 	scanner := bufio.NewScanner(reader)
+	scanner.Buffer(make([]byte, 1<<20), 1<<20)
 	for scanner.Scan() {
 		line := scanner.Text()
 		if pkg, ok := strings.CutPrefix(line, "Package: "); ok {
@@ -346,6 +443,7 @@ func markInstallerPackages(apps map[string]*App) {
 			app.systemInstalled = true
 		}
 	}
+	return scanner.Err() == nil
 }
 
 func listApps() []*App {
@@ -401,11 +499,20 @@ func listApps() []*App {
 			}
 		}
 	}
-	owners := dpkgOwners(dpkgFiles)
+	backend := pkgBackend()
+	kind := "apt"
+	owners := map[string]string{}
+	if backend != "" {
+		kind = "pkg"
+		sourceLabel["pkg"] = backendLabel[backend]
+		owners = nativeOwners(backend, dpkgFiles)
+	} else if have("dpkg") {
+		owners = dpkgOwners(dpkgFiles)
+	}
 	for _, p := range dpkgFiles {
 		for _, d := range pending[p] {
 			if pkg := owners[p]; pkg != "" {
-				add("apt:"+pkg, "apt", d)
+				add(kind+":"+pkg, kind, d)
 			} else {
 				add("local:"+p, "local", d)
 			}
@@ -419,8 +526,9 @@ func listApps() []*App {
 			byID[id].names[pkg] = true
 		}
 	}
-	if len(apts) > 0 {
-		markInstallerPackages(byID)
+	// Without the installer's inventory, fall back to apt's "installed as a dependency"
+	// marks; with it, those marks would also hide apps the user installed through a metapackage.
+	if len(apts) > 0 && !markInstallerPackages(byID, installerStatus) {
 		for _, pkg := range strings.Fields(cmdOut("apt-mark", "showauto")) {
 			if app := byID["apt:"+pkg]; app != nil {
 				app.systemInstalled = true
@@ -441,6 +549,24 @@ func listApps() []*App {
 		fmt.Sscan(f[3], &kb)
 		a.Bytes = kb * 1024
 		if f[2] == "yes" || f[1] == "required" || f[1] == "important" || matchesAny(f[0], protectedPkgs) {
+			a.protected = "part of the system"
+		}
+	}
+	var natives []string
+	for _, id := range order {
+		if pkg, ok := strings.CutPrefix(id, "pkg:"); ok {
+			natives = append(natives, pkg)
+			byID[id].names[strings.ToLower(pkg)] = true
+		}
+	}
+	for pkg, in := range nativeInfo(backend, natives) {
+		a := byID["pkg:"+pkg]
+		if a == nil {
+			continue
+		}
+		a.Bytes, a.Installed = in.bytes, in.installed
+		a.LastUsed = atime(programPath(a.cmdline))
+		if nativeProtected(pkg) {
 			a.protected = "part of the system"
 		}
 	}

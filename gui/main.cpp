@@ -1,6 +1,7 @@
 #include "engine.h"
 
 #include <QApplication>
+#include <QFile>
 #include <QFileInfo>
 #include <QIcon>
 #include <QJsonDocument>
@@ -11,6 +12,11 @@
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <QTimer>
+
+#include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <unistd.h>
 
 // The engine binary is installed next to preen-gui; fall back to $PATH.
 static QString preenPath()
@@ -96,17 +102,34 @@ void Engine::cancel()
 
 int main(int argc, char *argv[])
 {
+    // One entry point for the AppImage: `preen-gui clean --dry-run`, and the root helper, run the engine.
+    // Run as `preen` (the installer's symlink to the AppImage), every invocation is an engine one.
+    const bool asEngine = std::filesystem::path(argv[0]).filename() == "preen";
+    if (asEngine || (argc > 1 && argv[1][0] != '-')) {
+        const std::string engine = (std::filesystem::read_symlink("/proc/self/exe").parent_path() / "preen").string();
+        argv[0] = const_cast<char *>(engine.c_str());
+        execv(engine.c_str(), argv);
+        perror(engine.c_str());
+        return 127;
+    }
+
     QApplication app(argc, argv); // QApplication, not QGuiApplication: the KDE desktop style draws with QStyle
     app.setApplicationName(QStringLiteral("preen"));
     app.setApplicationDisplayName(QStringLiteral("Preen"));
     app.setDesktopFileName(QStringLiteral("preen"));
     app.setApplicationVersion(QStringLiteral(PREEN_VERSION));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("preen"), QIcon(QStringLiteral(":/preen.svg"))));
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
-        QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
+    // Icon themes without KDE's names (Adwaita, Yaru) or no theme at all: use the bundled Breeze copies.
+    QIcon::setFallbackSearchPaths(QIcon::fallbackSearchPaths() << QStringLiteral(":/icons"));
 
     qmlRegisterType<Engine>("Preen", 1, 0, "Engine");
     QQmlApplicationEngine qml;
+    // The Plasma style is a separate, optional package (qqc2-desktop-style); without it, use Fusion.
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+        const QStringList paths = qml.importPathList();
+        const bool kde = std::any_of(paths.cbegin(), paths.cend(), [](const QString &p) { return QFile::exists(p + QStringLiteral("/org/kde/desktop/qmldir")); });
+        QQuickStyle::setStyle(kde ? QStringLiteral("org.kde.desktop") : QStringLiteral("Fusion"));
+    }
     qml.rootContext()->setContextProperty(QStringLiteral("startPage"), qEnvironmentVariable("PREEN_PAGE", QStringLiteral("overview")));
     qml.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     if (qml.rootObjects().isEmpty())

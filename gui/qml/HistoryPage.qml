@@ -15,9 +15,9 @@ Kirigami.ScrollablePage {
     property bool loading: true
 
     readonly property var icons: ({ clean: "edit-clear-all-symbolic", uninstall: "archive-remove-symbolic", purge: "folder-development-symbolic",
-                                    installer: "download-symbolic", optimize: "tools-symbolic", trash: "edit-delete-symbolic" })
+                                    installer: "download-symbolic", optimize: "tools-symbolic", trash: "edit-delete-symbolic", startup: "media-playback-start" })
     readonly property var names: ({ clean: "Clean", uninstall: "Uninstall", purge: "Projects", installer: "Installers",
-                                    optimize: "Maintenance", trash: "Moved to Trash" })
+                                    optimize: "Maintenance", trash: "Moved to Trash", startup: "Startup" })
 
     Engine {
         id: engine
