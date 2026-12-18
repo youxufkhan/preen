@@ -53,16 +53,13 @@ func diagnose() []*Item {
 	find := func(label, note string) {
 		items = append(items, &Item{ID: "health:" + label, Group: "Health", Label: label, Risk: "info", Disabled: true, Note: note, Icon: "data-warning"})
 	}
-	failed := strings.Fields(cmdOut("systemctl", "--failed", "--no-legend", "--plain", "--quiet"))
-	failed = append(failed, strings.Fields(cmdOut("systemctl", "--user", "--failed", "--no-legend", "--plain", "--quiet"))...)
 	var units []string
-	for _, f := range failed {
-		if strings.Contains(f, ".") && (strings.HasSuffix(f, ".service") || strings.HasSuffix(f, ".mount") || strings.HasSuffix(f, ".timer") || strings.HasSuffix(f, ".socket")) {
-			units = append(units, f)
-		}
+	for _, scope := range [][]string{nil, {"--user"}} {
+		args := append(scope, "--failed", "--no-legend", "--plain", "--quiet")
+		units = append(units, failedUnits(cmdOut("systemctl", args...))...)
 	}
 	if len(units) > 0 {
-		find(fmt.Sprintf("%d failed services", len(units)), strings.Join(units, ", ")+" · check: systemctl status <name>")
+		find(plural(len(units), "failed service"), strings.Join(units, ", ")+" · check: systemctl status <name>")
 	}
 	if total, free := diskSpace("/"); total > 0 && free*10 < total {
 		find("Root disk almost full", fmt.Sprintf("%s free of %s · run Clean", human(free), human(total)))
@@ -78,6 +75,31 @@ func diagnose() []*Item {
 		items[0].Icon = "checkmark"
 	}
 	return items
+}
+
+// failedUnits turns `systemctl --failed --plain --no-legend` lines into "Description (unit)".
+// Apps the desktop started (app-*@….service, app-*.scope) are left out: they are
+// programs that exited with an error, not services.
+func failedUnits(out string) []string {
+	var units []string
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) == 0 {
+			continue
+		}
+		unit := f[0]
+		if strings.HasPrefix(unit, "app-") && (strings.Contains(unit, "@") || strings.HasSuffix(unit, ".scope")) {
+			continue
+		}
+		if !strings.HasSuffix(unit, ".service") && !strings.HasSuffix(unit, ".mount") && !strings.HasSuffix(unit, ".timer") && !strings.HasSuffix(unit, ".socket") {
+			continue
+		}
+		if len(f) > 4 {
+			unit = strings.Join(f[4:], " ") + " (" + unit + ")"
+		}
+		units = append(units, unit)
+	}
+	return units
 }
 
 func diskSpace(path string) (total, free int64) {

@@ -18,7 +18,11 @@ var installerExts = map[string]string{
 func cmdInstaller(args []string) error {
 	fs, o := planFlags("installer")
 	fs.Parse(args)
-	return runPlan("installer", "Remove installer files", installerScan(), o, false)
+	items, err := o.scan("installer", installerScan)
+	if err != nil {
+		return err
+	}
+	return runPlan("installer", "Remove installer files", items, o, false)
 }
 
 func installerScan() []*Item {

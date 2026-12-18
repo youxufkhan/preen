@@ -19,6 +19,7 @@ usage: preen <command> [flags]
   status      live system dashboard (--watch)
   purge       remove project build artifacts (node_modules, target, ...)
   installer   remove downloaded installer files
+  startup     list or switch off apps that start at login
   history     show what Preen removed
   trash       move paths to the Trash
   version     print version
@@ -34,7 +35,7 @@ func main() {
 	}
 	cmds := map[string]func([]string) error{
 		"clean": cmdClean, "uninstall": cmdUninstall, "optimize": cmdOptimize, "analyze": cmdAnalyze, "analyse": cmdAnalyze,
-		"status": cmdStatus, "purge": cmdPurge, "installer": cmdInstaller, "history": cmdHistory, "trash": cmdTrash,
+		"status": cmdStatus, "purge": cmdPurge, "installer": cmdInstaller, "history": cmdHistory, "trash": cmdTrash, "startup": cmdStartup,
 	}
 	switch name := os.Args[1]; name {
 	case "version", "--version":

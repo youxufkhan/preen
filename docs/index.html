@@ -14,7 +14,7 @@
     gtag('config', 'G-VDMSJEKT0Q');
   </script>
   <title>Preen | Linux System Cleaner, Package Uninstaller & Monitor</title>
-  <meta name="description" content="Free, open source Linux system cleaner and package uninstaller for Ubuntu, Kubuntu, and Debian. Clean caches, inspect disk usage, and monitor system telemetry with zero background daemons.">
+  <meta name="description" content="Free, open source Linux system cleaner and package uninstaller for Ubuntu and Kubuntu, with a command-line engine for other distributions. Clean caches, inspect disk usage, and monitor system telemetry with zero background daemons.">
   <meta name="author" content="Yousuf Khan">
   <link rel="canonical" href="https://preen.yousufkhan.uk/">
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -23,14 +23,14 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://preen.yousufkhan.uk/">
   <meta property="og:title" content="Preen | Linux System Cleaner, Package Uninstaller & Monitor">
-  <meta property="og:description" content="Clean caches, remove packages with leftover files, inspect disk usage, and monitor telemetry on Ubuntu and Debian with zero background daemons.">
+  <meta property="og:description" content="Clean caches, remove packages with leftover files, inspect disk usage, and monitor telemetry on Ubuntu and Kubuntu with zero background daemons.">
   <meta property="og:image" content="https://preen.yousufkhan.uk/assets/preen-banner.png">
   <meta property="og:image:alt" content="Preen Linux System Care Banner">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Preen | Linux System Cleaner, Package Uninstaller & Monitor">
-  <meta name="twitter:description" content="Clean caches, remove packages with leftover files, inspect disk usage, and monitor telemetry on Ubuntu and Debian with zero background daemons.">
+  <meta name="twitter:description" content="Clean caches, remove packages with leftover files, inspect disk usage, and monitor telemetry on Ubuntu and Kubuntu with zero background daemons.">
   <meta name="twitter:image" content="https://preen.yousufkhan.uk/assets/preen-banner.png">
   <meta name="twitter:image:alt" content="Preen Linux System Care Banner">
   <meta name="twitter:creator" content="@youxufkhan">
@@ -43,7 +43,7 @@
     "name": "Preen",
     "operatingSystem": "Linux",
     "applicationCategory": "UtilitiesApplication",
-    "description": "Clean, uninstall, analyze, and monitor Linux from one application without background daemons. Built for Ubuntu, Kubuntu, and Debian with Qt 6 Kirigami and Go.",
+    "description": "Clean, uninstall, analyze, and monitor Linux from one application without background daemons. Built for Ubuntu and Kubuntu with Qt 6 Kirigami and Go.",
     "softwareVersion": "0.1.3",
     "url": "https://preen.yousufkhan.uk/",
     "downloadUrl": "https://github.com/youxufkhan/preen/releases/download/v0.1.3/preen_0.1.3_amd64.deb",
@@ -80,7 +80,7 @@
         "name": "Which Linux distributions does Preen support?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Preen provides desktop packages for Ubuntu 24.04 and 26.04, Kubuntu with KDE Plasma 6 (Kirigami Qt 6.10), and Debian 12+. Standalone CLI binaries run on any modern Linux distribution including Arch Linux and Fedora."
+          "text": "Preen's desktop app is packaged for Ubuntu and Kubuntu 26.04 or newer, because it needs Qt 6.10 and KDE Kirigami 6 from the distribution. On Ubuntu 24.04, Debian, Arch Linux, Fedora and other distributions, the one-line installer sets up the standalone command-line engine, which cleans, analyzes and monitors on any modern x86_64 Linux; uninstalling system packages currently works only on apt-based systems."
         }
       },
       {
@@ -133,10 +133,7 @@
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
-      background:
-        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(2, 132, 199, 0.15), transparent 70%),
-        radial-gradient(ellipse 60% 30% at 85% 15%, rgba(0, 230, 153, 0.08), transparent 60%),
-        var(--bg);
+      background: var(--bg);
     }
 
     /* Accessibility skip link */
@@ -147,7 +144,7 @@
       background: var(--accent);
       color: #04121a;
       padding: 8px 14px;
-      font-weight: 700;
+      font-weight: 600;
       border-radius: 4px;
       z-index: 100;
       text-decoration: none;
@@ -196,8 +193,7 @@
       gap: 10px;
       color: var(--text);
       font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
+      font-weight: 600;
     }
     .brand img {
       width: 28px;
@@ -205,13 +201,10 @@
       display: block;
     }
     .brand span.tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--accent);
-      background: rgba(0, 230, 153, 0.1);
-      border: 1px solid rgba(0, 230, 153, 0.25);
-      padding: 1px 6px;
-      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-dim);
       margin-left: 2px;
     }
 
@@ -232,8 +225,14 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 20px;
     }
+    .quiet-link {
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .quiet-link:hover { color: var(--text); }
 
     /* Buttons */
     .btn {
@@ -247,7 +246,7 @@
       border-radius: 8px;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       white-space: nowrap;
       text-decoration: none;
     }
@@ -259,13 +258,14 @@
     .btn-primary {
       background: var(--accent);
       color: #04121a;
-      box-shadow: 0 2px 10px rgba(0, 230, 153, 0.25);
     }
     .btn-primary:hover {
       background: var(--accent-hover);
       color: #04121a;
-      box-shadow: 0 4px 18px rgba(0, 230, 153, 0.35);
-      transform: translateY(-1px);
+    }
+    .btn:focus-visible, .copy-btn:focus-visible, .gallery-tab:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     .btn-secondary {
       background: var(--bg-card);
@@ -290,57 +290,61 @@
 
     /* Hero */
     section.hero {
-      padding: 68px 0 36px;
-      text-align: center;
+      padding: 64px 0 56px;
     }
-    .hero-badge {
-      display: inline-flex;
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 48px;
       align-items: center;
-      gap: 8px;
-      padding: 4px 14px;
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 20px;
-      color: var(--cyan);
-      font-size: 12.5px;
-      font-weight: 500;
-      margin-bottom: 22px;
     }
     .hero h1 {
-      font-size: clamp(32px, 5.5vw, 54px);
-      font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -0.8px;
+      font-size: clamp(32px, 4.2vw, 48px);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.5px;
       color: var(--text);
-      max-width: 840px;
-      margin: 0 auto 20px;
+      margin-bottom: 20px;
     }
     .hero p.lead {
-      font-size: clamp(16px, 2.2vw, 18.5px);
+      font-size: 17px;
       color: var(--text-muted);
-      max-width: 680px;
-      margin: 0 auto 30px;
+      margin-bottom: 28px;
       line-height: 1.55;
     }
-
-    .hero-ctas {
+    .hero-secondary {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 12px;
+      gap: 20px;
       flex-wrap: wrap;
-      margin-bottom: 24px;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+    .hero-note {
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .hero-shot {
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-card);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+    }
+    .hero-shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .hero-shot figcaption {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
     }
 
-    /* Platform Pills */
-    .platforms {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 18px;
-    }
     .platform-tag {
       display: inline-flex;
       align-items: center;
@@ -359,40 +363,10 @@
 
     /* Install terminal block */
     .quick-install-container {
-      max-width: 680px;
-      margin: 30px auto 0;
+      margin: 0;
       display: flex;
       flex-direction: column;
       gap: 10px;
-    }
-    .install-switcher {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .install-tab {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 5px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      font-family: var(--font-sans);
-    }
-    .install-tab:hover {
-      color: var(--text);
-      border-color: #334155;
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .install-tab.active {
-      color: var(--accent);
-      background: rgba(0, 230, 153, 0.1);
-      border-color: rgba(0, 230, 153, 0.3);
-      font-weight: 600;
     }
 
     .quick-install {
@@ -404,7 +378,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
     }
     .quick-install code {
       min-width: 0; /* let the flex item shrink so overflow-x scrolls instead of widening the page */
@@ -438,7 +411,7 @@
       align-items: center;
       gap: 5px;
       flex-shrink: 0;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .copy-btn:hover {
       background: #1c2b42;
@@ -462,8 +435,8 @@
     }
     .section-head h2 {
       font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.4px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
       color: var(--text);
       margin-bottom: 8px;
     }
@@ -477,7 +450,6 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
 
     .gallery-tabs {
@@ -500,7 +472,7 @@
       border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -524,7 +496,7 @@
     .gallery-img {
       width: 100%;
       height: auto;
-      aspect-ratio: 16 / 9.8;
+      aspect-ratio: 1152 / 756;
       display: block;
       transition: opacity 0.2s ease;
     }
@@ -576,7 +548,7 @@
     }
     .doc-card h3 {
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--text);
       display: flex;
       align-items: center;
@@ -673,11 +645,9 @@
     }
     table.compare-table tr.category-header td {
       background: #080d16;
-      color: var(--cyan);
-      font-weight: 700;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 13px;
       padding-top: 16px;
     }
     table.compare-table tr:hover td {
@@ -724,8 +694,8 @@
       border-top: 1px solid var(--border);
     }
     .sponsor-card {
-      background: linear-gradient(135deg, #101622 0%, #151119 100%);
-      border: 1px solid rgba(255, 66, 77, 0.3);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 32px;
       display: flex;
@@ -743,13 +713,13 @@
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      border: 2px solid var(--patreon);
+      border: 1px solid var(--border);
       object-fit: cover;
       display: block;
     }
     .sponsor-text h3 {
       font-size: 18px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--text);
       margin-bottom: 4px;
     }
@@ -801,8 +771,8 @@
       border-radius: 6px;
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
       opacity: 0;
-      transform: translateY(10px);
-      transition: all 0.2s ease;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
       pointer-events: none;
       z-index: 100;
     }
@@ -815,15 +785,15 @@
     p code { overflow-wrap: anywhere; }
 
     /* Mobile adjustments */
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+    }
     @media (max-width: 768px) {
       nav.site-nav { display: none; }
       .hero h1 { font-size: 32px; }
       .sponsor-card { padding: 20px; }
-      /* Three labelled buttons don't fit next to the logo on a phone: show icons only
-         (each button keeps its aria-label and title). */
-      .header-actions { gap: 6px; }
-      .header-actions .btn { padding: 8px 10px; }
-      .header-actions .btn span { display: none; }
+      .header-actions { gap: 14px; }
+      .header-actions .quiet-link { display: none; }
     }
     @media (max-width: 360px) {
       .brand span.tag { display: none; }
@@ -846,7 +816,7 @@
 
       <nav class="site-nav" aria-label="Main Navigation">
         <a href="#overview">Overview</a>
-        <a href="#quickstart">Quick Start</a>
+        <a href="#quickstart">Quick start</a>
         <a href="#safety">Safety</a>
         <a href="#comparison">Compare</a>
         <a href="#faq">FAQ</a>
@@ -854,21 +824,8 @@
       </nav>
 
       <div class="header-actions">
-        <!-- GitHub Star button -->
-        <a href="https://github.com/youxufkhan/preen" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="Star Preen on GitHub" title="Star Preen on GitHub">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
-          </svg>
-          <span>Star</span>
-        </a>
-
-        <!-- Patreon Button -->
-        <a href="https://www.patreon.com/c/youxufkhan" target="_blank" rel="noopener noreferrer" class="btn btn-patreon" aria-label="Support Yousuf Khan on Patreon" title="Support on Patreon">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M14.82 2.41c-3.97 0-7.2 3.23-7.2 7.2 0 3.95 3.23 7.16 7.2 7.16 3.95 0 7.18-3.21 7.18-7.16 0-3.97-3.23-7.2-7.18-7.2zm-12.82.02h3.64v19.16h-3.64v-19.16z"/>
-          </svg>
-          <span>Patreon</span>
-        </a>
+        <a href="https://github.com/youxufkhan/preen" target="_blank" rel="noopener noreferrer" class="quiet-link">Star on GitHub</a>
+        <a href="https://www.patreon.com/c/youxufkhan" target="_blank" rel="noopener noreferrer" class="quiet-link">Patreon</a>
 
         <!-- Latest Release Download -->
         <a href="https://github.com/youxufkhan/preen/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-primary" aria-label="Download latest release on GitHub">
@@ -884,85 +841,38 @@
   <main id="main-content">
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
-      <div class="container">
-        <div class="hero-badge">
-          <span>Free and open source (GPL-3.0)</span>
+      <div class="container hero-grid">
+        <div>
+          <h1 id="hero-title">Linux system care without background daemons</h1>
+
+          <p class="lead">
+            Clean caches, uninstall apps with their leftover files, see what fills your disk, and watch system health. Every change is listed for review first. Preen runs when you open it and stops when you close it.
+          </p>
+
+          <div class="quick-install-container">
+            <div class="quick-install">
+              <code>
+                <span class="prompt">$</span><span id="activeInstallCmd">curl -fsSL https://preen.yousufkhan.uk/install.sh | sh</span>
+              </code>
+              <button class="copy-btn" id="activeCopyBtn" aria-label="Copy installation command" onclick="copySnippet(this, document.getElementById('activeInstallCmd').textContent)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-secondary">
+            <a href="https://github.com/youxufkhan/preen/releases/download/v0.1.3/preen_0.1.3_amd64.deb">Download the .deb</a>
+            <a href="https://github.com/youxufkhan/preen/releases/latest" target="_blank" rel="noopener noreferrer">All downloads</a>
+          </div>
+
+          <p class="hero-note">Desktop app on Ubuntu and Kubuntu 26.04+. Command line on other distributions. Free and open source, GPL-3.0.</p>
         </div>
 
-        <h1 id="hero-title">Linux system care without background daemons</h1>
-
-        <p class="lead">
-          Clean caches, uninstall packages with leftover files, inspect folder sizes, and monitor telemetry. Runs when you invoke it, and stops when you close it.
-        </p>
-
-        <div class="hero-ctas">
-          <!-- Direct latest .deb link -->
-          <a href="https://github.com/youxufkhan/preen/releases/download/v0.1.3/preen_0.1.3_amd64.deb" class="btn btn-primary" style="padding: 10px 22px; font-size: 14.5px;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span>Download preen_0.1.3_amd64.deb</span>
-          </a>
-
-          <!-- Releases button -->
-          <a href="https://github.com/youxufkhan/preen/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding: 10px 18px; font-size: 14.5px;">
-            <span>All Releases & Standalone Binaries</span>
-          </a>
-        </div>
-
-        <!-- Supported Platforms -->
-        <div class="platforms" aria-label="Supported Linux distributions">
-          <div class="platform-tag" title="Ubuntu 24.04 LTS and 26.04">
-            <svg viewBox="0 0 24 24" fill="#E95420" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" fill="#E95420"/>
-              <circle cx="12" cy="12" r="5" fill="#ffffff"/>
-              <circle cx="5" cy="12" r="1.8" fill="#E95420"/>
-              <circle cx="15.5" cy="6" r="1.8" fill="#E95420"/>
-              <circle cx="15.5" cy="18" r="1.8" fill="#E95420"/>
-            </svg>
-            <span>Ubuntu 24.04 / 26.04</span>
-          </div>
-
-          <div class="platform-tag" title="Kubuntu and KDE Plasma 6">
-            <svg viewBox="0 0 24 24" fill="#1D99F3" aria-hidden="true">
-              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.5v-2.1l2.5 2.5 1.4-1.4-2.5-2.5H16.5v-2H14.4l2.5-2.5-1.4-1.4L13 9.6V7.5h-2v2.1L8.5 7.1 7.1 8.5l2.5 2.5H7.5v2h2.1l-2.5 2.5 1.4 1.4 2.5-2.5v2.1z"/>
-            </svg>
-            <span>Kubuntu (Plasma 6)</span>
-          </div>
-
-          <div class="platform-tag" title="Debian GNU/Linux">
-            <svg viewBox="0 0 24 24" fill="#D70A53" aria-hidden="true">
-              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm.2 3.8c2.4 0 4.4 1.7 4.7 4 .3 2.5-1.2 4.7-3.6 5.2-1.9.4-3.8-.7-4.4-2.4-.6-1.8.2-3.8 2-4.6.4-.2.8-.2 1.3-.2z"/>
-            </svg>
-            <span>Debian 12+</span>
-          </div>
-
-          <div class="platform-tag" title="Arch Linux & Fedora (Standalone CLI)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
-            </svg>
-            <span>Arch & Fedora (CLI)</span>
-          </div>
-        </div>
-
-        <!-- Quick copyable terminal install -->
-        <div class="quick-install-container">
-          <div class="install-switcher" role="tablist" aria-label="Installation methods">
-            <button class="install-tab active" role="tab" aria-selected="true" data-cmd="curl -fsSL https://preen.yousufkhan.uk/install.sh | sh">Auto (All Distros)</button>
-            <button class="install-tab" role="tab" aria-selected="false" data-cmd="curl -fsSL https://preen.yousufkhan.uk/install.sh | sh">Arch & Fedora (CLI)</button>
-            <button class="install-tab" role="tab" aria-selected="false" data-cmd="wget https://github.com/youxufkhan/preen/releases/download/v0.1.3/preen_0.1.3_amd64.deb &amp;&amp; sudo apt install ./preen_0.1.3_amd64.deb">Ubuntu / Debian (.deb)</button>
-          </div>
-
-          <div class="quick-install">
-            <code>
-              <span class="prompt">$</span><span id="activeInstallCmd">curl -fsSL https://preen.yousufkhan.uk/install.sh | sh</span>
-            </code>
-            <button class="copy-btn" id="activeCopyBtn" aria-label="Copy installation command" onclick="copySnippet(this, document.getElementById('activeInstallCmd').textContent)">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span>Copy</span>
-            </button>
-          </div>
-        </div>
+        <figure class="hero-shot">
+          <img src="assets/screenshots/02-clean.png" alt="Preen's Clean page listing 3.9 GB of caches, Trash and developer caches, each with a checkbox, before anything is removed" width="1152" height="756">
+          <figcaption>Nothing is removed until you review the list and press Clean</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -971,26 +881,26 @@
       <div class="container">
         <div class="section-head">
           <h2 id="overview-title">Interface and features</h2>
-          <p>Switch through the tabs below to inspect the desktop application and command-line engine.</p>
+          <p>The desktop app and the command line, page by page.</p>
         </div>
 
         <div class="gallery-container">
           <div class="gallery-tabs" id="galleryTabs" role="tablist" aria-label="Feature screenshots">
-            <button class="gallery-tab active" role="tab" aria-selected="true" data-img="assets/screenshots/01-overview.png" data-title="Overview & Telemetry" data-desc="Monitors CPU load, memory distribution, disk throughput, network traffic, battery health, and thermal sensors.">Overview</button>
-            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/02-clean.png" data-title="System Clean" data-desc="Finds reclaimable application caches, package caches, old kernels, crash dumps, and build caches.">Clean</button>
-            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/03-uninstall.png" data-title="Application Uninstaller" data-desc="Removes apt, snap, Flatpak, and AppImage applications along with residual files. User configs remain untouched unless selected.">Uninstall</button>
-            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/04-disk.png" data-title="Disk Space Explorer" data-desc="Inspects directory sizes folder by folder. Deleting from here sends items directly to your desktop Trash.">Disk</button>
-            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/05-projects.png" data-title="Project Build Purge" data-desc="Cleans rebuildable build directories such as node_modules, .venv, target, and .next from your coding projects.">Projects</button>
-            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/06-installers.png" data-title="Downloaded Installers" data-desc="Locates leftover .deb, .rpm, .run, .AppImage, and .iso files sitting in Downloads and Desktop.">Installers</button>
-            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/07-maintenance.png" data-title="System Maintenance" data-desc="Rebuilds application menu and font caches, flushes DNS, trims SSDs, and checks failed systemd services.">Maintenance</button>
-            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/00-cli.png" data-title="Command Line Interface" data-desc="Run any operation from your terminal. Supports human-readable output and machine-readable --json streams.">Terminal CLI</button>
+            <button class="gallery-tab active" role="tab" aria-selected="true" data-img="assets/screenshots/01-overview.png" data-title="Overview and health" data-desc="Monitors CPU load, memory distribution, disk throughput, network traffic, battery health, and thermal sensors.">Overview</button>
+            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/02-clean.png" data-title="Clean" data-desc="Finds reclaimable application caches, package caches, old kernels, crash dumps, and build caches.">Clean</button>
+            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/03-uninstall.png" data-title="Uninstall" data-desc="Removes apt, snap, Flatpak, and AppImage applications along with residual files. User configs remain untouched unless selected.">Uninstall</button>
+            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/04-disk.png" data-title="Disk" data-desc="Inspects directory sizes folder by folder. Deleting from here sends items directly to your desktop Trash.">Disk</button>
+            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/05-projects.png" data-title="Project build folders" data-desc="Cleans rebuildable build directories such as node_modules, .venv, target, and .next from your coding projects.">Projects</button>
+            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/06-installers.png" data-title="Downloaded installers" data-desc="Locates leftover .deb, .rpm, .run, .AppImage, and .iso files sitting in Downloads and Desktop.">Installers</button>
+            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/07-maintenance.png" data-title="Maintenance" data-desc="Rebuilds application menu and font caches, flushes DNS, trims SSDs, and checks failed systemd services.">Maintenance</button>
+            <button class="gallery-tab" role="tab" aria-selected="false" data-img="assets/screenshots/00-cli.png" data-title="Command line" data-desc="Run any operation from your terminal. Supports human-readable output and machine-readable --json streams.">Terminal CLI</button>
           </div>
 
           <div class="gallery-stage">
-            <img id="galleryImage" class="gallery-img" src="assets/screenshots/01-overview.png" alt="Preen Linux System Overview and Telemetry Dashboard" width="920" height="563">
+            <img id="galleryImage" class="gallery-img" src="assets/screenshots/01-overview.png" alt="Preen Linux System Overview and Telemetry Dashboard" width="1152" height="756">
             <div class="gallery-caption">
               <div>
-                <strong id="captionTitle">Overview & Telemetry</strong>:
+                <strong id="captionTitle">Overview and health</strong>:
                 <span id="captionDesc">Monitors CPU load, memory distribution, disk throughput, network traffic, battery health, and thermal sensors.</span>
               </div>
             </div>
@@ -1015,7 +925,7 @@
               <h3>Installation</h3>
               <span class="platform-tag">Universal script</span>
             </div>
-            <p>Install Preen across Linux distributions. It automatically installs the desktop package on Ubuntu/Debian or places the standalone CLI binary in /usr/local/bin on Arch Linux and Fedora.</p>
+            <p>Install Preen across Linux distributions. It installs the desktop package on Ubuntu and Kubuntu 26.04 or newer, and the standalone CLI binary in /usr/local/bin everywhere else, including Ubuntu 24.04, Debian, Arch Linux and Fedora.</p>
             <div class="code-block">
               <span class="cmd">curl -fsSL https://preen.yousufkhan.uk/install.sh | sh</span>
               <button class="copy-btn" aria-label="Copy install script command" onclick="copySnippet(this, 'curl -fsSL https://preen.yousufkhan.uk/install.sh | sh')">Copy</button>
@@ -1026,7 +936,7 @@
           <!-- 1. Clean -->
           <div class="doc-card">
             <div class="doc-card-header">
-              <h3>System Clean</h3>
+              <h3>System clean</h3>
               <span class="platform-tag">Safe preview</span>
             </div>
             <p>Scan caches, package leftovers, and system logs. The dry-run flag calculates reclaimable space without modifying files.</p>
@@ -1040,7 +950,7 @@
           <!-- 2. Uninstall -->
           <div class="doc-card">
             <div class="doc-card-header">
-              <h3>Application Uninstaller</h3>
+              <h3>App uninstaller</h3>
               <span class="platform-tag">Trash protection</span>
             </div>
             <p>List installed applications across apt, snap, Flatpak, and AppImage formats with their identifiers and residual folders.</p>
@@ -1054,7 +964,7 @@
           <!-- 3. Projects -->
           <div class="doc-card">
             <div class="doc-card-header">
-              <h3>Project Build Directories</h3>
+              <h3>Project build folders</h3>
               <span class="platform-tag">Developer</span>
             </div>
             <p>Reclaim space from build directories in your coding folders, including node_modules, .venv, target, and cache folders.</p>
@@ -1068,7 +978,7 @@
           <!-- 4. Telemetry -->
           <div class="doc-card">
             <div class="doc-card-header">
-              <h3>Live Telemetry Watch</h3>
+              <h3>Live system watch</h3>
               <span class="platform-tag">Real-time</span>
             </div>
             <p>Displays a live terminal dashboard of CPU usage, memory, disk throughput, network metrics, and thermal readings.</p>
@@ -1082,7 +992,7 @@
           <!-- 5. Disk Analyzer -->
           <div class="doc-card">
             <div class="doc-card-header">
-              <h3>Disk Analyzer</h3>
+              <h3>Disk analyzer</h3>
               <span class="platform-tag">Storage</span>
             </div>
             <p>Analyze folder sizes starting from any path. Hard-linked caches like uv and pnpm are counted accurately without inflation.</p>
@@ -1096,7 +1006,7 @@
           <!-- 6. History and Whitelist -->
           <div class="doc-card">
             <div class="doc-card-header">
-              <h3>Operations History</h3>
+              <h3>Operations history</h3>
               <span class="platform-tag">Audit trail</span>
             </div>
             <p>Review every operation executed by Preen. All deletions are recorded in an operation log for your verification.</p>
@@ -1340,7 +1250,7 @@
 
           <div class="faq-item">
             <h3>Which Linux distributions does Preen support?</h3>
-            <p>Preen provides desktop packages for Ubuntu 24.04 and 26.04, Kubuntu with KDE Plasma 6 (Kirigami Qt 6.10), and Debian 12+. Standalone CLI binaries run on any modern Linux distribution including Arch Linux and Fedora.</p>
+            <p>Preen's desktop app is packaged for Ubuntu and Kubuntu 26.04 or newer, because it needs Qt 6.10 and KDE Kirigami 6 from the distribution. On Ubuntu 24.04, Debian, Arch Linux, Fedora and other distributions, the one-line installer sets up the standalone command-line engine, which cleans, analyzes and monitors on any modern x86_64 Linux; uninstalling system packages currently works only on apt-based systems.</p>
           </div>
 
           <div class="faq-item">
@@ -1438,22 +1348,6 @@
   <div id="toast" role="status" aria-live="polite">Copied to clipboard</div>
 
   <script>
-    // Install switcher tabs
-    const installTabs = document.querySelectorAll('.install-tab');
-    const activeInstallCmd = document.getElementById('activeInstallCmd');
-
-    installTabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        installTabs.forEach(t => {
-          t.classList.remove('active');
-          t.setAttribute('aria-selected', 'false');
-        });
-        tab.classList.add('active');
-        tab.setAttribute('aria-selected', 'true');
-        activeInstallCmd.textContent = tab.getAttribute('data-cmd');
-      });
-    });
-
     // Tabbed screenshot gallery
     const tabs = document.querySelectorAll('.gallery-tab');
     const galleryImg = document.getElementById('galleryImage');
@@ -1489,7 +1383,7 @@
       navigator.clipboard.writeText(text).then(() => {
         const originalText = button.innerHTML;
         button.classList.add('copied');
-        button.innerHTML = '<span>Copied!</span>';
+        button.innerHTML = '<span>Copied</span>';
 
         const toast = document.getElementById('toast');
         toast.classList.add('show');

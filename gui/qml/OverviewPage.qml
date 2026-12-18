@@ -15,7 +15,8 @@ Kirigami.ScrollablePage {
     property var cpuHistory: []
     property var downHistory: []
     property var upHistory: []
-    property real reclaimable: -1
+    property real now: Date.now()
+    readonly property var cleanTotal: applicationWindow().cleanTotal
 
     readonly property var root: st ? (st.disks.find(d => d.mount === "/") || st.disks[0] || null) : null
     readonly property var mem: st ? st.memory : null
@@ -67,13 +68,31 @@ Kirigami.ScrollablePage {
         id: reclaim
         onReceived: (e) => {
             if (e.type === "done")
-                page.reclaimable = e.bytes || 0
+                applicationWindow().cleanTotal = { bytes: e.bytes || 0, time: Date.now() }
         }
     }
 
-    Component.onCompleted: {
-        status.run(["status", "--watch", "--interval", "2s"])
-        reclaim.run(["clean", "--dry-run"])
+    // The page stays alive while other pages are shown; watch the system only while it is on screen,
+    // and measure Clean again when the last figure is missing or older than 15 minutes.
+    function sync() {
+        now = Date.now()
+        if (!visible) {
+            status.cancel()
+            return
+        }
+        if (!status.running)
+            status.run(["status", "--watch", "--interval", "2s"])
+        if (!reclaim.running && (!cleanTotal || now - cleanTotal.time > 15 * 60000))
+            reclaim.run(["clean", "--dry-run"])
+    }
+    onVisibleChanged: sync()
+    Component.onCompleted: sync()
+
+    Timer {
+        interval: 30000
+        repeat: true
+        running: page.visible
+        onTriggered: page.now = Date.now()
     }
 
     header: QQC2.Control {
@@ -90,6 +109,9 @@ Kirigami.ScrollablePage {
 
             HealthRing {
                 value: page.st ? page.st.health_score : 0
+                // same rule as the heading next to it: green only when nothing needs attention
+                tone: page.reasons().length === 0 ? Kirigami.Theme.positiveTextColor
+                    : value >= 65 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.negativeTextColor
             }
 
             ColumnLayout {
@@ -97,8 +119,9 @@ Kirigami.ScrollablePage {
                 Layout.fillWidth: true
                 Kirigami.Heading {
                     level: 2
+                    // "Healthy" only when nothing is listed below it, whatever the score
                     text: !page.st ? "Reading system status…"
-                        : page.st.health_score >= 85 ? "Healthy"
+                        : page.reasons().length === 0 ? "Healthy"
                         : page.st.health_score >= 65 ? "Fair" : "Needs attention"
                 }
                 QQC2.Label {
@@ -128,17 +151,24 @@ Kirigami.ScrollablePage {
                 }
                 QQC2.Label {
                     Layout.alignment: Qt.AlignRight
-                    text: page.reclaimable < 0 ? "Measuring…" : Format.bytes(page.reclaimable)
+                    text: page.cleanTotal ? Format.bytes(page.cleanTotal.bytes) : "Measuring…"
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.6
                     font.weight: Font.Light
                     font.features: { "tnum": 1 }
+                }
+                QQC2.Label {
+                    Layout.alignment: Qt.AlignRight
+                    visible: !!page.cleanTotal
+                    text: page.cleanTotal ? "measured " + Format.minutesAgo(page.cleanTotal.time, page.now) : ""
+                    color: Kirigami.Theme.disabledTextColor
+                    font: Kirigami.Theme.smallFont
                 }
                 QQC2.Button {
                     Layout.alignment: Qt.AlignRight
                     text: "Clean…"
                     icon.name: "edit-clear-all"
                     highlighted: true
-                    enabled: page.reclaimable > 0
+                    enabled: !!page.cleanTotal && page.cleanTotal.bytes > 0
                     onClicked: applicationWindow().show("clean")
                 }
             }
@@ -337,7 +367,7 @@ Kirigami.ScrollablePage {
                     Layout.fillWidth: true
                     opacity: p ? 1 : 0
                     QQC2.Label {
-                        text: p ? p.name : ""
+                        text: p ? p.name + (p.count > 1 ? " ×" + p.count : "") : ""
                         elide: Text.ElideRight
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 8
                     }

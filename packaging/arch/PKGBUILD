@@ -1,0 +1,30 @@
+# Maintainer: Preen contributors
+pkgname=preen
+pkgver=0.1.3
+pkgrel=1
+pkgdesc='Clean, uninstall, analyze and monitor Linux, with every change shown for review first'
+arch=('x86_64' 'aarch64')
+url='https://github.com/youxufkhan/preen'
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'kirigami' 'polkit' 'glib2')
+optdepends=('qqc2-desktop-style: native Plasma look for the desktop app')
+options=('!debug')
+makedepends=('go' 'pkgconf')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CGO_ENABLED=0 GOFLAGS='-mod=readonly'
+  make VERSION="$pkgver"
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  go test ./...
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make install VERSION="$pkgver" DESTDIR="$pkgdir" PREFIX=/usr
+}

@@ -13,13 +13,13 @@ LDLIBS     ?= $(shell pkg-config --libs $(QT))
 all: $(B)/preen $(B)/preen-gui
 
 $(B)/preen: $(wildcard *.go internal/*/*.go) go.mod
-	go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o $@ .
+	go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$(VERSION)" -o $@ .
 
 $(B)/moc_engine.cpp: gui/engine.h
 	@mkdir -p $(B)
 	$(MOC) $< -o $@
 
-$(B)/qrc_gui.cpp: gui/gui.qrc gui/preen.svg $(wildcard gui/qml/*)
+$(B)/qrc_gui.cpp: gui/gui.qrc gui/preen.svg $(wildcard gui/qml/*) $(wildcard gui/icons/*.svg)
 	@mkdir -p $(B)
 	$(RCC) $< -o $@
 
@@ -28,6 +28,7 @@ $(B)/preen-gui: gui/main.cpp $(B)/moc_engine.cpp $(B)/qrc_gui.cpp
 
 test:
 	go test ./...
+	@if command -v node >/dev/null; then node gui/qml/check.mjs; fi
 
 install: all
 	install -Dm755 $(B)/preen $(DESTDIR)$(PREFIX)/bin/preen

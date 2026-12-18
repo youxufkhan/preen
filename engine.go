@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -37,12 +38,12 @@ type Item struct {
 	LastUsed  int64   `json:"last_used,omitempty"` // apps: last launch, estimated (unix seconds)
 
 	UserInstalled bool     `json:"user_installed,omitempty"`
-	Requires      []string `json:"requires,omitempty"`
+	Requires      []string `json:"requires,omitempty"` // applied only when every listed item is selected and succeeds
+	Busy          string   `json:"busy,omitempty"`     // the running app that must be closed first
 
-	requires []*Item      // batch leftovers require all associated removals
-	action   string       // helper action for root items
-	required bool         // if this item fails, apply nothing after it
-	apply    func() error // user-level items; nil means remove Entries permanently
+	action string       // helper action for root items
+	apply  func() error // user-level items; nil means remove Entries permanently
+	guard  *guard       // re-checked before a saved plan is applied
 }
 
 // Entry is one path inside an Item, shown on the review screen.
@@ -64,6 +65,7 @@ type Event struct {
 	Done    int    `json:"done,omitempty"`  // progress: steps finished
 	Total   int    `json:"total,omitempty"` // progress: steps in all
 	Data    any    `json:"data,omitempty"`  // analyze, status and paths payloads
+	Plan    string `json:"plan,omitempty"`  // done after a dry run: pass to --from-plan to apply exactly this list
 }
 
 var (
@@ -144,6 +146,8 @@ func color(code, s string) string {
 type opts struct {
 	dryRun, yes, all bool
 	only             map[string]bool
+	fromPlan         string // apply a saved dry-run plan instead of scanning
+	planable         bool   // the command can save and load plans
 }
 
 func planFlags(name string) (*flag.FlagSet, *opts) {
@@ -153,6 +157,7 @@ func planFlags(name string) (*flag.FlagSet, *opts) {
 	fs.BoolVar(&o.dryRun, "dry-run", false, "show what would be removed, change nothing")
 	fs.BoolVar(&o.yes, "yes", false, "do not ask for confirmation")
 	fs.BoolVar(&o.all, "all", false, "also select items marked review")
+	fs.StringVar(&o.fromPlan, "from-plan", "", "apply the list an earlier --dry-run --json reported, without scanning again (clean, purge, installer)")
 	fs.Func("only", "item ids to apply, comma-separated or repeated (overrides default selection)", func(s string) error {
 		if o.only == nil {
 			o.only = map[string]bool{}
@@ -173,14 +178,20 @@ func planFlags(name string) (*flag.FlagSet, *opts) {
 
 // runPlan shows items, asks, applies the selected ones, logs and reports.
 func runPlan(cmd, title string, items []*Item, o *opts, trash bool) error {
+	if o.fromPlan != "" && !o.planable {
+		return fmt.Errorf("--from-plan does not work with %s", cmd)
+	}
 	for _, it := range items {
 		switch {
 		case it.Disabled:
+			if o.only[it.ID] && !o.dryRun {
+				emit(Event{Type: "result", ID: it.ID, Status: "skipped", Message: it.Note})
+			}
 			it.Selected = false
 		case o.only != nil:
 			it.Selected = o.only[it.ID]
 		case o.all:
-			it.Selected = true
+			it.Selected = it.Selected || it.Risk == "review" // never personal data or items held back for a reason
 		}
 	}
 	selected := make(map[string]bool, len(items))
@@ -216,7 +227,13 @@ func runPlan(cmd, title string, items []*Item, o *opts, trash bool) error {
 		say("Nothing found.")
 	}
 	if o.dryRun || n == 0 {
-		emit(Event{Type: "done", Bytes: total, Count: n, Free: freeBytes("/")})
+		var plan string
+		if o.dryRun && o.planable && len(items) > 0 {
+			if id, err := savePlan(cmd, items); err == nil {
+				plan = id // on error the GUI applies by scanning again
+			}
+		}
+		emit(Event{Type: "done", Bytes: total, Count: n, Free: freeBytes("/"), Plan: plan})
 		if !jsonOut && n > 0 {
 			freed := ""
 			if total > 0 {
@@ -241,13 +258,15 @@ func runPlan(cmd, title string, items []*Item, o *opts, trash bool) error {
 	run := newRun(cmd)
 	var freed int64
 	var done int
-	ok := func(it *Item, err error) bool {
+	failed := map[string]bool{} // failed or skipped; items that require one of these are skipped
+	authCancelled := false      // dismissing the password prompt stops the whole run
+	ok := func(it *Item, err error) {
 		if record(run, it, err) {
 			freed += it.Bytes
 			done++
-			return true
+		} else {
+			failed[it.ID] = true
 		}
-		return !it.required
 	}
 	var rootItems []*Item
 	for _, it := range items {
@@ -255,25 +274,25 @@ func runPlan(cmd, title string, items []*Item, o *opts, trash bool) error {
 			rootItems = append(rootItems, it)
 		}
 	}
-	proceed := true
 	if len(rootItems) > 0 {
 		var actions []string
 		for _, it := range rootItems {
 			actions = append(actions, it.action)
 		}
 		progress("Waiting for administrator authentication")
-		results, err := runHelper(actions)
+		results, err := helperRunner(actions)
+		authCancelled = errors.Is(err, errAuthCancelled)
 		for _, it := range rootItems {
 			r, got := results[it.action]
 			switch {
 			case got && r.Status == "applied":
-				proceed = ok(it, nil) && proceed
+				ok(it, nil)
 			case got:
-				proceed = ok(it, errors.New(r.Message)) && proceed
+				ok(it, errors.New(r.Message))
 			case err != nil:
-				proceed = ok(it, err) && proceed
+				ok(it, err)
 			default:
-				proceed = ok(it, errors.New("no result from helper")) && proceed
+				ok(it, errors.New("no result from helper"))
 			}
 		}
 	}
@@ -281,19 +300,30 @@ func runPlan(cmd, title string, items []*Item, o *opts, trash bool) error {
 		if !it.Selected || it.Root {
 			continue
 		}
-		if !proceed {
-			emit(Event{Type: "result", ID: it.ID, Status: "skipped", Message: "an earlier required step failed"})
+		if authCancelled {
+			emit(Event{Type: "result", ID: it.ID, Status: "skipped", Message: errAuthCancelled.Error()})
+			continue
+		}
+		if slices.ContainsFunc(it.Requires, func(id string) bool { return failed[id] }) {
+			failed[it.ID] = true
+			emit(Event{Type: "result", ID: it.ID, Status: "skipped", Message: "skipped because the step it depends on failed"})
+			say("  %s %s: skipped, the step it depends on failed", color("33", "–"), it.Label)
 			continue
 		}
 		progress("Working on " + it.Label)
-		proceed = ok(it, applyItem(it, trash, run))
+		ok(it, applyItem(it, trash, run))
 	}
 	clearProgress()
+	if o.fromPlan != "" {
+		os.Remove(filepath.Join(plansDir(), o.fromPlan+".json")) // a plan is applied once; its sizes are spent
+	}
 	emit(Event{Type: "done", Bytes: freed, Count: done, Free: freeBytes("/")})
 	run.log(oplogEntry{Action: "end", Bytes: freed})
 	say("\n%s %s, %s freed. %s", color("1;32", "Done."), plural(done, "item"), human(freed), freeSummary())
 	return nil
 }
+
+var helperRunner = runHelper // replaced in tests
 
 // applyItem removes an item's entries (or runs its apply func).
 func applyItem(it *Item, trash bool, run *opRun) error {
@@ -303,7 +333,9 @@ func applyItem(it *Item, trash bool, run *opRun) error {
 	var errs []error
 	for _, e := range it.Entries {
 		var err error
-		if trash {
+		if it.Group == "Privacy" {
+			err = safe.RemovePrivacy(e.Path)
+		} else if trash {
 			err = safe.Trash(e.Path)
 		} else {
 			err = forceRemove(e.Path)
@@ -344,7 +376,7 @@ func errString(err error) string {
 	return err.Error()
 }
 
-var groups = []string{"System", "Trash", "Browsers", "Apps", "Developer", "Projects", "Installers", "Leftovers"}
+var groups = []string{"System", "Trash", "Browsers", "Apps", "Developer", "Projects", "Installers", "Privacy", "Leftovers"}
 
 func groupRank(g string) int {
 	for i, x := range groups {
@@ -629,10 +661,12 @@ type oplogEntry struct {
 type opRun struct{ id, cmd string }
 
 func newRun(cmd string) *opRun {
-	r := &opRun{id: strconv.FormatInt(time.Now().UnixNano(), 36), cmd: cmd}
+	r := &opRun{id: newRunID(), cmd: cmd}
 	r.log(oplogEntry{Action: "start"})
 	return r
 }
+
+func newRunID() string { return strconv.FormatInt(time.Now().UnixNano(), 36) }
 
 func (r *opRun) log(e oplogEntry) {
 	if os.Getenv("PREEN_NO_OPLOG") != "" {

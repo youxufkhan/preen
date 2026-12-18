@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -74,10 +75,11 @@ type Temp struct {
 	Celsius float64 `json:"celsius"`
 }
 type ProcSt struct {
-	PID  int     `json:"pid"`
-	Name string  `json:"name"`
-	CPU  float64 `json:"cpu"`
-	RSS  int64   `json:"rss"`
+	PID   int     `json:"pid"` // one process of the group
+	Name  string  `json:"name"`
+	CPU   float64 `json:"cpu"`
+	RSS   int64   `json:"rss"`
+	Count int     `json:"count"` // processes with this name, summed
 }
 
 func cmdStatus(args []string) error {
@@ -296,6 +298,9 @@ func disks() []DiskSt {
 		}
 		seen[f[0]] = true
 		mount := strings.ReplaceAll(f[1], `\040`, " ")
+		if st, err := os.Stat(mount); err != nil || !st.IsDir() {
+			continue // a single file bind-mounted from the host (containers), not a disk
+		}
 		total, free := diskSpace(mount)
 		if total == 0 {
 			continue
@@ -371,7 +376,7 @@ func temps() []Temp {
 func topProcs(a, b raw, secs float64) []ProcSt {
 	const hz = 100 // USER_HZ on every mainstream Linux build
 	page := int64(os.Getpagesize())
-	var out []ProcSt
+	byName := map[string]*ProcSt{}
 	for pid, t := range b.procs {
 		prev, ok := a.procs[pid]
 		if !ok || t < prev || secs == 0 {
@@ -390,7 +395,16 @@ func topProcs(a, b raw, secs float64) []ProcSt {
 			rss, _ := strconv.ParseInt(f[1], 10, 64)
 			p.RSS = rss * page
 		}
-		out = append(out, p)
+		g := byName[p.Name]
+		if g == nil {
+			g = &ProcSt{PID: p.PID, Name: p.Name}
+			byName[p.Name] = g
+		}
+		g.CPU, g.RSS, g.Count = round1(g.CPU+p.CPU), g.RSS+p.RSS, g.Count+1
+	}
+	var out []ProcSt
+	for _, g := range byName {
+		out = append(out, *g)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CPU > out[j].CPU })
 	if len(out) > 6 {
@@ -416,8 +430,10 @@ func health(s Status) int {
 		pen(used > 0.9, 20)
 		pen(used > 0.8 && used <= 0.9, 10)
 	}
-	for _, d := range s.Disks {
-		if d.Mount == "/" && d.Total > 0 {
+	// The system disk: "/" or, where / isn't a real filesystem (containers), the first disk. The GUI uses the same one.
+	if i := slices.IndexFunc(s.Disks, func(d DiskSt) bool { return d.Mount == "/" }); i >= 0 || len(s.Disks) > 0 {
+		d := s.Disks[max(i, 0)]
+		if d.Total > 0 {
 			free := float64(d.Free) / float64(d.Total)
 			pen(free < 0.1, 20)
 			pen(free >= 0.1 && free < 0.2, 10)
@@ -477,7 +493,11 @@ func printStatus(s Status) {
 	}
 	say("\n%s", color("1;36", "Top processes"))
 	for _, p := range s.Procs {
-		say("  %-20s %5.1f%%  %s", p.Name, p.CPU, human(p.RSS))
+		name := p.Name
+		if p.Count > 1 {
+			name += fmt.Sprintf(" ×%d", p.Count)
+		}
+		say("  %-20s %5.1f%%  %s", name, p.CPU, human(p.RSS))
 	}
 }
 
