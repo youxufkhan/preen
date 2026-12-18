@@ -18,7 +18,7 @@
 
 <br/>
 
-Clean, uninstall, analyze, and monitor Linux from one application. Preen is built for Ubuntu and Kubuntu and inspired by [Mole](https://github.com/tw93/mole) for macOS.
+Clean, uninstall, analyze, and monitor Linux from one application. Preen is built for Ubuntu and Kubuntu (the desktop app needs 26.04 or newer) and inspired by [Mole](https://github.com/tw93/mole) for macOS.
 
 - **Clean**: removes caches, logs, old snap versions, crash dumps, old kernels, browser and Electron app caches, and developer caches (uv, pnpm, npm, Bun, pip, Gradle, Cargo, Go).
 - **Uninstall**: removes apt, snap, Flatpak, and AppImage applications together with residual files. Configuration files remain unless specifically selected. Sort by name, size, least used or recently installed.
@@ -94,20 +94,20 @@ Preen does not yet do privacy cleaning, secure wiping, startup apps, duplicate f
 
 ## Install
 
-One-line installer (Ubuntu, Debian, Kubuntu, Arch, Fedora):
+One-line installer. It installs the desktop app on Ubuntu and Kubuntu 26.04 or newer, and the command-line engine everywhere else (Ubuntu 24.04, Debian, Arch, Fedora):
 
 ```bash
 curl -fsSL https://preen.yousufkhan.uk/install.sh | sh
 ```
 
-Or install the package manually on Ubuntu or Kubuntu:
+Or install the package manually on Ubuntu or Kubuntu 26.04 or newer (the desktop app needs Qt 6.10 and KDE Kirigami 6):
 
 ```bash
 wget https://github.com/youxufkhan/preen/releases/download/v0.1.3/preen_0.1.3_amd64.deb
 sudo apt install ./preen_0.1.3_amd64.deb
 ```
 
-On other distributions, use the command-line engine on its own (`preen-linux-amd64` on the [releases page](https://github.com/youxufkhan/preen/releases)) or build from source (see Build below).
+On other distributions, use the command-line engine on its own (`preen-linux-amd64` on the [releases page](https://github.com/youxufkhan/preen/releases)) or build from source (see Build below). Arch users can build the desktop app with `makepkg -si` from `packaging/arch/PKGBUILD`, and Fedora users with `rpmbuild -bb packaging/fedora/preen.spec`; both use the distribution's own Qt and Kirigami. Uninstall and Clean understand dnf, pacman and zypper as well as apt.
 
 Then open **Preen** from the app menu, or use the terminal:
 
@@ -115,23 +115,28 @@ Then open **Preen** from the app menu, or use the terminal:
 preen clean --dry-run        # see what would be removed
 preen clean                  # remove the selected items (asks first)
 preen uninstall --list --sort used   # installed apps, least used first (or: size, installed)
-preen uninstall apt:btop --dry-run
+preen uninstall --dry-run apt:btop   # flags go before app ids
 preen analyze ~              # what uses space in your home folder
 preen status --watch         # live dashboard
 preen purge --dry-run        # build folders in your projects
 preen purge --add-path ~/code   # also search ~/code (see: --paths, --remove-path)
 preen installer --dry-run    # installer files in Downloads
 preen optimize               # maintenance and health checks
+preen startup                # what starts at login (--disable <id>, --enable <id>)
 preen history                # what Preen removed
 ```
 
-Every command that removes something accepts `--dry-run`, `--yes`, `--json`, `--all` (also select items marked review) and `--only <id>`.
+Every command that removes something accepts `--dry-run`, `--yes`, `--json`, `--all` (also select items marked review; never personal data) and `--only <id>`.
+
+`clean`, `purge` and `installer` save each dry run as a plan, and `--json` reports its id. `--yes --from-plan <id>` removes only the locations in that list, without scanning again; system items are re-checked as root. The desktop app applies this way, so a folder that appears after you review is left alone (a reviewed folder is still removed whole). A plan works once and expires after a day.
+
+In the desktop app, Ctrl+1 to Ctrl+9 open the pages, F5 scans again, and Ctrl+F searches apps in Uninstall.
 
 ## Safety
 
-- Every delete goes through one check (`internal/safe`). It refuses system folders, top-level folders, your home folder, `~/.ssh`, `~/.gnupg`, keyrings, browser password and cookie files, and symlinks that lead into any of them. A fuzz test guards it.
+- Every delete goes through one check (`internal/safe`). It refuses system folders, top-level folders, your home folder, `~/.ssh`, `~/.gnupg`, keyrings, browser password and cookie files, and symlinks that lead into any of them. A fuzz test guards it. Inside browser profiles, Clean removes cache folders; history and cookies appear only under Privacy, are never pre-selected or part of `--all`, and go through a second check (`safe.ValidatePrivacy`) that accepts only those named files. Saved passwords, keys and certificates are refused by both checks. A whole profile folder is only moved to the Trash if you select it yourself (Uninstall settings and data, or Disk).
 - Preen never runs as root. System items go through `pkexec preen helper <action>`, which accepts only a fixed list of named actions and re-checks each one. Removing a package that would take a desktop metapackage or a system package with it is refused.
-- Apps that are running are skipped: Chrome, Electron apps, Firefox and Gradle are detected through their lock files or processes.
+- Apps that are running are skipped: Chrome, Electron apps, Firefox and Gradle are detected through their lock files or processes, at scan time and again just before removal.
 - Uninstall leftovers and Disk deletions go to the Trash. Clean, Projects and Installers delete permanently, as Mole does.
 - Sizes count only space that would really be freed. A cache whose files are hard-linked into projects (uv, pnpm, Bun) is not over-reported.
 - Every removal is logged to `~/.local/state/preen/operations.log` (see `preen history`). `PREEN_NO_OPLOG=1` turns the log off.
@@ -141,11 +146,13 @@ Every command that removes something accepts `--dry-run`, `--yes`, `--json`, `--
 ## Build
 
 ```bash
-sudo apt install golang-go g++ qt6-base-dev qt6-declarative-dev
+sudo apt install golang-go g++ pkg-config qt6-base-dev qt6-declarative-dev
 make            # build/preen (engine) and build/preen-gui (Kirigami GUI)
 make test       # Go tests, including the delete-safety fuzz seeds
 make deb        # build/preen_<version>_amd64.deb
 ```
+
+Release builds: the `.deb` is built on Debian 13 (Qt 6.8, the oldest Qt the app supports) so it also installs on newer releases. `packaging/appimage/build.sh` builds the AppImage in an `ubuntu:24.04` container with Qt 6.8 and Kirigami built from source. Pushing a `v*` tag runs both, plus the CLI for amd64 and arm64, and opens a draft release (`.github/workflows/release.yml`).
 
 Layout:
 
