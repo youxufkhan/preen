@@ -8,13 +8,53 @@
     <file>qml/UninstallPage.qml</file>
     <file>qml/DiskPage.qml</file>
     <file>qml/HistoryPage.qml</file>
+    <file>qml/StartupPage.qml</file>
     <file>qml/Hero.qml</file>
     <file>qml/Tile.qml</file>
     <file>qml/HealthRing.qml</file>
     <file>qml/ProjectFolders.qml</file>
     <file>qml/SizeBar.qml</file>
+    <file>qml/Treemap.qml</file>
     <file>qml/Sparkline.qml</file>
     <file>qml/RiskBadge.qml</file>
     <file>qml/Format.js</file>
+    <file>icons/application-exit.svg</file>
+    <file>icons/application-octet-stream.svg</file>
+    <file>icons/archive-remove-symbolic.svg</file>
+    <file>icons/battery.svg</file>
+    <file>icons/checkmark.svg</file>
+    <file>icons/cpu.svg</file>
+    <file>icons/data-error.svg</file>
+    <file>icons/data-information.svg</file>
+    <file>icons/dialog-cancel.svg</file>
+    <file>icons/dialog-ok-apply.svg</file>
+    <file>icons/download-symbolic.svg</file>
+    <file>icons/drive-harddisk-symbolic.svg</file>
+    <file>icons/drive-harddisk.svg</file>
+    <file>icons/edit-clear-all-symbolic.svg</file>
+    <file>icons/edit-clear-all.svg</file>
+    <file>icons/edit-delete-symbolic.svg</file>
+    <file>icons/edit-delete.svg</file>
+    <file>icons/emblem-ok-symbolic.svg</file>
+    <file>icons/folder-add.svg</file>
+    <file>icons/folder-development-symbolic.svg</file>
+    <file>icons/folder-open.svg</file>
+    <file>icons/folder.svg</file>
+    <file>icons/go-next-symbolic.svg</file>
+    <file>icons/list-remove-symbolic.svg</file>
+    <file>icons/media-playback-start.svg</file>
+    <file>icons/memory.svg</file>
+    <file>icons/network-wired.svg</file>
+    <file>icons/network-wireless.svg</file>
+    <file>icons/search.svg</file>
+    <file>icons/speedometer-symbolic.svg</file>
+    <file>icons/temperature-normal.svg</file>
+    <file>icons/tools-symbolic.svg</file>
+    <file>icons/trash-empty.svg</file>
+    <file>icons/view-grid.svg</file>
+    <file>icons/view-history.svg</file>
+    <file>icons/view-list-details.svg</file>
+    <file>icons/view-process-system.svg</file>
+    <file>icons/view-refresh.svg</file>
   </qresource>
 </RCC>

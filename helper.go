@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -14,20 +15,34 @@ import (
 	"preen/internal/safe"
 )
 
+var errAuthCancelled = errors.New("administrator authentication was cancelled")
+
 // runHelper runs `preen helper <actions...>` as root through pkexec (one
 // password prompt for the whole batch) and returns each action's result.
+// helperCommand is the argv that runs the helper as root. Inside an AppImage the engine
+// lives in the user's FUSE mount, which root cannot read, so root runs the AppImage file
+// itself and mounts it privately; its entry point hands "helper" to the engine. Never
+// --appimage-extract-and-run: that unpacks into a shared temp folder another user could plant.
+// shortcut: the AppImage file is the user's own, so code running as the user could swap it
+// before the password prompt; the .deb and distro packages install a root-owned binary instead.
+func helperCommand(self, appimage, appdir string, root bool, actions []string) []string {
+	args := append([]string{"helper"}, actions...)
+	if appdir != "" && strings.HasPrefix(self, appdir+"/") && filepath.IsAbs(appimage) {
+		self = appimage
+	}
+	if root {
+		return append([]string{self}, args...)
+	}
+	return append([]string{"pkexec", self}, args...)
+}
+
 func runHelper(actions []string) (map[string]Event, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
-	args := append([]string{"helper"}, actions...)
-	var cmd *exec.Cmd
-	if os.Geteuid() == 0 {
-		cmd = exec.Command(self, args...)
-	} else {
-		cmd = exec.Command("pkexec", append([]string{self}, args...)...)
-	}
+	argv := helperCommand(self, os.Getenv("APPIMAGE"), os.Getenv("APPDIR"), os.Geteuid() == 0, actions)
+	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stderr = os.Stderr
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -47,7 +62,7 @@ func runHelper(actions []string) (map[string]Event, error) {
 	err = cmd.Wait()
 	var ee *exec.ExitError
 	if errors.As(err, &ee) && (ee.ExitCode() == 126 || ee.ExitCode() == 127) && len(results) == 0 {
-		return results, errors.New("administrator authentication was cancelled")
+		return results, errAuthCancelled
 	}
 	return results, err
 }
@@ -89,7 +104,12 @@ var helperActions = map[string]func(arg string) error{
 	"dns-flush":   func(string) error { return run("resolvectl", "flush-caches") },
 	"fstrim":      func(string) error { return run("fstrim", "-av") },
 	"snap-retain": func(string) error { return run("snap", "set", "system", "refresh.retain=2") },
+	"pkg-cache":   func(string) error { return nativeCleanCache() },
+	"pkg-orphans": func(string) error { return nativeRemoveOrphans() },
 	"pkg-remove": func(pkg string) error {
+		if b := pkgBackend(); b != "" {
+			return nativeRemove(b, pkg)
+		}
 		if err := checkRemovablePackage(pkg); err != nil {
 			return err
 		}

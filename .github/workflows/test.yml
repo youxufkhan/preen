@@ -15,3 +15,29 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - run: go test ./internal/safe -run '^$' -fuzz=FuzzValidateDelete -fuzztime=30s
+
+  # The desktop package is built against the oldest Qt it supports (Debian 13: Qt 6.8),
+  # so the same .deb installs on Debian 13, Ubuntu and Kubuntu 26.04, and newer.
+  deb:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git make g++ pkg-config dpkg-dev \
+            qt6-base-dev qt6-declarative-dev qml6-module-org-kde-kirigami qt6-svg-plugins
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make deb
+      - run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./build/preen_*_amd64.deb
+          preen version
+          QT_QPA_PLATFORM=offscreen PREEN_SCREENSHOT=/tmp/overview.png PREEN_SCREENSHOT_DELAY=4000 preen-gui
+          test -s /tmp/overview.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preen-deb
+          path: build/preen_*_amd64.deb

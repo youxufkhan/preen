@@ -22,6 +22,7 @@ Kirigami.ScrollablePage {
     property int stepTotal: 0
     property real filesSeen: 0
     property real bytesSeen: 0
+    property bool mapView: false
     readonly property real maxBytes: entries.length ? Math.max(1, entries[0].bytes) : 1
 
     title: path === "" ? "Disk" : path.split("/").pop() || "/"
@@ -42,7 +43,7 @@ Kirigami.ScrollablePage {
         if (!entry.is_dir)
             return
         pageStack.pop(page)
-        pageStack.push(Qt.resolvedUrl("DiskPage.qml"), { path: entry.path })
+        pageStack.push(Qt.resolvedUrl("DiskPage.qml"), { path: entry.path, mapView: page.mapView })
     }
 
     Engine {
@@ -72,12 +73,14 @@ Kirigami.ScrollablePage {
 
     Engine {
         id: trasher
+        onRunningChanged: applicationWindow().setBusy(page, running)
         onReceived: (e) => {
             if (e.type === "result" && e.status === "failed")
                 applicationWindow().showPassiveNotification("Could not move to Trash: " + e.message)
             else if (e.type === "done" && e.count > 0) {
                 applicationWindow().showPassiveNotification("Moved to Trash · " + Format.bytes(e.bytes))
                 page.load()
+                applicationWindow().contentChanged()
             }
         }
     }
@@ -89,7 +92,14 @@ Kirigami.ScrollablePage {
             text: "Open folder"
             icon.name: "folder-open"
             visible: page.path !== ""
-            onTriggered: Qt.openUrlExternally("file://" + page.path)
+            onTriggered: Qt.openUrlExternally(Format.fileUrl(page.path))
+        },
+        Kirigami.Action {
+            text: page.mapView ? "List" : "Map"
+            icon.name: page.mapView ? "view-list-details" : "view-grid"
+            tooltip: page.mapView ? "Show as a list" : "Show as a map of sizes"
+            enabled: page.entries.length > 0
+            onTriggered: page.mapView = !page.mapView
         },
         Kirigami.Action { text: "Rescan"; icon.name: "view-refresh"; enabled: !page.loading; onTriggered: page.load() }
     ]
@@ -113,7 +123,15 @@ Kirigami.ScrollablePage {
         id: list
         currentIndex: -1
         onCountChanged: currentIndex = -1
-        model: page.entries
+        model: page.mapView ? [] : page.entries
+
+        header: Treemap {
+            visible: page.mapView
+            width: ListView.view.width
+            height: page.mapView ? Math.max(Kirigami.Units.gridUnit * 12, page.height - (page.header ? page.header.height : 0) - Kirigami.Units.gridUnit * 4) : 0
+            entries: page.mapView ? page.entries : []
+            onActivated: (entry) => page.open(entry)
+        }
 
         delegate: QQC2.ItemDelegate {
             id: row
@@ -178,7 +196,7 @@ Kirigami.ScrollablePage {
         footer: ColumnLayout {
             width: ListView.view.width
             spacing: 0
-            visible: page.largeFiles.length > 0
+            visible: page.largeFiles.length > 0 && !page.mapView
             Kirigami.ListSectionHeader {
                 text: "Largest files in this folder"
                 Layout.fillWidth: true
@@ -188,7 +206,7 @@ Kirigami.ScrollablePage {
                 delegate: QQC2.ItemDelegate {
                     required property var modelData
                     Layout.fillWidth: true
-                    onClicked: Qt.openUrlExternally("file://" + modelData.path.substring(0, modelData.path.lastIndexOf("/")))
+                    onClicked: Qt.openUrlExternally(Format.fileUrl(modelData.path.substring(0, modelData.path.lastIndexOf("/"))))
                     contentItem: RowLayout {
                         spacing: Kirigami.Units.largeSpacing
                         Kirigami.Icon {

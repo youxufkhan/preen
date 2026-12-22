@@ -65,7 +65,11 @@ func cmdPurge(args []string) error {
 	if fs.NArg() > 0 {
 		roots = fs.Args()
 	}
-	return runPlan("purge", "Purge project build artifacts", purgeScan(roots), o, false)
+	items, err := o.scan("purge", func() []*Item { return purgeScan(roots) })
+	if err != nil {
+		return err
+	}
+	return runPlan("purge", "Purge project build artifacts", items, o, false)
 }
 
 // projectRoots reads ~/.config/preen/purge_paths (one folder per line) or uses the defaults.

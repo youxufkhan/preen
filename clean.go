@@ -16,7 +16,11 @@ func cmdClean(args []string) error {
 	if err != nil {
 		return err
 	}
-	return runPlan("clean", "Clean your system", cleanScan(wl), o, false)
+	items, err := o.scan("clean", func() []*Item { return cleanScan(wl) })
+	if err != nil {
+		return err
+	}
+	return runPlan("clean", "Clean your system", items, o, false)
 }
 
 // Chromium-family browsers: ~/.config/<config> holds profiles, ~/.cache/<cache> the disk cache.
@@ -59,14 +63,10 @@ func cleanScan(wl []string) []*Item {
 		}
 		return &Item{ID: id, Group: group, Label: label, Risk: risk, Selected: risk == "safe", Entries: es, Bytes: sum(es)}
 	}
-	busy := func(it *Item, isBusy bool, who string) *Item {
-		if it != nil && isBusy {
-			it.Disabled, it.Selected, it.Note = true, false, "close "+who+" first"
-		}
-		return it
-	}
 
 	job(func() *Item { return rootItem(aptCacheItem()) })
+	job(func() *Item { return rootItem(nativeCacheItem()) })
+	job(func() *Item { return rootItem(nativeOrphansItem()) })
 	job(func() *Item { return rootItem(journalItem()) })
 	job(func() *Item { return rootItem(snapDisabledItem()) })
 	job(func() *Item {
@@ -95,17 +95,66 @@ func cleanScan(wl []string) []*Item {
 				ps = append(ps, globs(cfg+"/*/"+d)...)
 			}
 			ps = append(ps, globs(cfg+"/GrShaderCache", cfg+"/ShaderCache", cfg+"/GraphiteDawnCache", cfg+"/component_crx_cache")...)
-			return busy(paths(b.id, "Browsers", b.label+" cache", "safe", ps), lockedBy(cfg+"/SingletonLock"), b.label)
+			return hold(paths(b.id, "Browsers", b.label+" cache", "safe", ps), guard{Who: b.label, Lock: cfg + "/SingletonLock"})
 		})
 		job(func() *Item {
-			return busy(paths(b.id+"-ai-model", "Browsers", b.label+" on-device AI model", "review", globs(cfg+"/OptGuideOnDevice*Model")),
-				lockedBy(cfg+"/SingletonLock"), b.label)
+			return hold(paths(b.id+"-ai-model", "Browsers", b.label+" on-device AI model", "review", globs(cfg+"/OptGuideOnDevice*Model")),
+				guard{Who: b.label, Lock: cfg + "/SingletonLock"})
 		})
 	}
+	// Privacy: deleted permanently through safe.RemovePrivacy, never pre-selected, never part of --all.
+	privacy := func(id, label, note string, ps []string, g guard) *Item {
+		it := paths(id, "Privacy", label, "personal", ps)
+		if it != nil {
+			it.Note = note
+		}
+		return hold(it, g)
+	}
+	for _, b := range chromiumBrowsers {
+		cfg := expand("~/.config/" + b.config)
+		g := guard{Who: b.label, Lock: cfg + "/SingletonLock"}
+		job(func() *Item {
+			var ps []string
+			for _, n := range []string{"History", "History-journal", "Visited Links", "Top Sites", "Top Sites-journal", "Sessions", "Current Session", "Current Tabs", "Last Session", "Last Tabs"} {
+				ps = append(ps, globs(cfg+"/*/"+n)...)
+			}
+			return privacy(b.id+"-history", b.label+" browsing history", "history, top sites and open tabs; deleted permanently", ps, g)
+		})
+		job(func() *Item {
+			return privacy(b.id+"-cookies", b.label+" cookies", "signs you out of websites; deleted permanently",
+				globs(cfg+"/*/Cookies", cfg+"/*/Cookies-journal", cfg+"/*/Network/Cookies", cfg+"/*/Network/Cookies-journal"), g)
+		})
+	}
+	ffGuard := guard{Who: "Firefox", Procs: []string{"firefox", "firefox-bin", "firefox-esr"}}
+	ffProfiles := []string{"~/.mozilla/firefox/*/", "~/snap/firefox/common/.mozilla/firefox/*/"}
+	ffFiles := func(names ...string) []string {
+		var ps []string
+		for _, d := range ffProfiles {
+			for _, n := range names {
+				ps = append(ps, globs(d+n)...)
+			}
+		}
+		return ps
+	}
 	job(func() *Item {
-		return busy(paths("firefox", "Browsers", "Firefox cache", "safe",
+		return privacy("firefox-history", "Firefox form and session history", "saved form entries and open tabs; browsing history stays with your bookmarks",
+			ffFiles("formhistory.sqlite", "sessionstore.jsonlz4", "sessionstore-backups"), ffGuard)
+	})
+	job(func() *Item {
+		return privacy("firefox-cookies", "Firefox cookies", "signs you out of websites; deleted permanently", ffFiles("cookies.sqlite", "cookies.sqlite-wal"), ffGuard)
+	})
+	job(func() *Item {
+		return privacy("recent-files", "Recent files list", "the list only; the files themselves stay",
+			append(globs("~/.local/share/recently-used.xbel"), children("~/.local/share/RecentDocuments")...), guard{})
+	})
+	job(func() *Item {
+		return privacy("shell-history", "Terminal command history", "open terminals write theirs back when they close",
+			globs("~/.bash_history", "~/.zsh_history", "~/.local/share/fish/fish_history"), guard{})
+	})
+	job(func() *Item {
+		return hold(paths("firefox", "Browsers", "Firefox cache", "safe",
 			globs("~/.cache/mozilla/firefox/*/cache2", "~/.cache/mozilla/firefox/*/startupCache", "~/.cache/mozilla/firefox/*/thumbnails",
-				"~/snap/firefox/common/.cache/mozilla/firefox/*/cache2")), running("firefox", "firefox-bin", "firefox-esr"), "Firefox")
+				"~/snap/firefox/common/.cache/mozilla/firefox/*/cache2")), guard{Who: "Firefox", Procs: []string{"firefox", "firefox-bin", "firefox-esr"}})
 	})
 
 	known := map[string]bool{}
@@ -123,7 +172,7 @@ func cleanScan(wl []string) []*Item {
 				ps = append(ps, globs(dir+"/"+d)...)
 			}
 			label := prettyName(name)
-			return busy(paths("electron:"+name, "Apps", label+" cache", "safe", ps), lockedBy(dir+"/SingletonLock"), label)
+			return hold(paths("electron:"+name, "Apps", label+" cache", "safe", ps), guard{Who: label, Lock: dir + "/SingletonLock"})
 		})
 	}
 	job(func() *Item {
@@ -172,13 +221,19 @@ func cleanScan(wl []string) []*Item {
 	for _, d := range dev {
 		job(func() *Item {
 			it := paths(d.id, "Developer", d.label, d.risk, d.ps)
-			if d.id == "gradle" && it != nil && runningCmdline("GradleDaemon") {
-				it.Disabled, it.Selected, it.Note = true, false, "a Gradle daemon is running"
+			if d.id == "gradle" {
+				return hold(it, guard{Who: "the Gradle daemon", Cmdline: "GradleDaemon"})
 			}
 			return it
 		})
 	}
 
+	ids := map[string]bool{} // whole items the whitelist names by id
+	for _, w := range wl {
+		if !strings.Contains(w, "/") {
+			ids[w] = true
+		}
+	}
 	res := make([]*Item, len(jobs))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -192,6 +247,9 @@ func cleanScan(wl []string) []*Item {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			it := f()
+			if it != nil && ids[it.ID] {
+				it = nil
+			}
 			res[i] = it
 			mu.Lock()
 			defer mu.Unlock()
@@ -200,6 +258,7 @@ func cleanScan(wl []string) []*Item {
 			if it != nil {
 				found += it.Bytes
 				msg = "Measured " + it.Label + " · " + human(it.Bytes)
+				emit(Event{Type: "found", Item: it}) // a preview row; runPlan sends the final list
 			}
 			progressN(msg, done, len(jobs), found, 0)
 		}()
@@ -207,15 +266,9 @@ func cleanScan(wl []string) []*Item {
 	wg.Wait()
 	clearProgress()
 
-	ids := map[string]bool{}
-	for _, w := range wl {
-		if !strings.Contains(w, "/") {
-			ids[w] = true
-		}
-	}
 	var items []*Item
 	for _, it := range res {
-		if it != nil && !ids[it.ID] {
+		if it != nil {
 			items = append(items, it)
 		}
 	}

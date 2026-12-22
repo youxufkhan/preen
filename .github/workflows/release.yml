@@ -1,0 +1,81 @@
+name: release
+# Pushing a tag like v0.1.4 builds every download and publishes them as a draft release.
+# The asset names are the ones docs/install.sh downloads.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: |
+          V=${GITHUB_REF_NAME#v}
+          CGO_ENABLED=0 GOARCH=${{ matrix.arch }} go build -trimpath -ldflags "-s -w -X main.version=$V" -o preen-linux-${{ matrix.arch }} .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.arch }}
+          path: preen-linux-${{ matrix.arch }}
+
+  # Built against Debian 13's Qt 6.8, the oldest Qt the app supports, so it also installs on newer releases.
+  deb:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git make g++ pkg-config dpkg-dev \
+            qt6-base-dev qt6-declarative-dev qml6-module-org-kde-kirigami qt6-svg-plugins
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make deb VERSION=${GITHUB_REF_NAME#v}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: build/preen_*_amd64.deb
+
+  appimage:
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    steps:
+      - run: apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: VERSION=${GITHUB_REF_NAME#v} sh packaging/appimage/build.sh
+      - name: smoke test
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libgl1 libegl1 libfontconfig1 libxkbcommon0 libdbus-1-3 fonts-dejavu-core
+          APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen PREEN_SCREENSHOT=/tmp/o.png PREEN_SCREENSHOT_DELAY=4000 ./build/Preen-*-x86_64.AppImage
+          test -s /tmp/o.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: build/Preen-*-x86_64.AppImage
+
+  publish:
+    needs: [cli, deb, appimage]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft --title "Preen ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md."

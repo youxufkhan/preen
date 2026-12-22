@@ -12,6 +12,36 @@ Kirigami.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 26
 
     property string current: ""
+    property Kirigami.Page busyPage: null   // a page that is removing or changing things; QML resets it to null if that page is destroyed
+    property var cleanTotal: null           // { bytes, time } from the latest Clean dry run, shown on Overview
+    property var cache: ({})                // key → page, created on first visit and kept, so results survive navigation
+
+    // Pages that are not on screen live here, hidden. Kirigami reparents a page back to
+    // its old parent when it leaves the page stack instead of destroying it.
+    Item {
+        id: pageStore
+        visible: false
+    }
+
+    // After something was removed, sizes on the other pages are out of date: drop those
+    // pages so they measure again when opened. Overview keeps its live history.
+    function contentChanged() {
+        cleanTotal = null
+        for (const k in cache) {
+            if (k !== "overview" && cache[k] && cache[k].parent === pageStore) {
+                cache[k].destroy()
+                delete cache[k]
+            }
+        }
+    }
+
+    // Pages call this while they apply changes, so navigation cannot cut a run short.
+    function setBusy(page, on) {
+        if (on)
+            busyPage = page
+        else if (busyPage === page)
+            busyPage = null
+    }
 
     // One entry per sidebar item. Scan pages share ScanPage.qml with different settings.
     readonly property var pages: ({
@@ -39,14 +69,45 @@ Kirigami.ApplicationWindow {
             scanningText: "Checking system health…",
             emptyText: "Nothing to do",
             heroCaption: "", countMode: true } },
+        startup: { url: "StartupPage.qml", props: {} },
         history: { url: "HistoryPage.qml", props: {} }
     })
 
     function show(key) {
-        const p = pages[key] || pages.overview
-        current = pages[key] ? key : "overview"
+        if (busyPage) {
+            showPassiveNotification(busyPage.title + " is still working. Wait for it to finish.")
+            const keep = current // the drawer already toggled the clicked entry; put the highlight back
+            current = ""
+            current = keep
+            return
+        }
+        key = pages[key] ? key : "overview"
+        let page = cache[key]
+        if (!page) {
+            const c = Qt.createComponent(Qt.resolvedUrl(pages[key].url))
+            page = c.createObject(pageStore, pages[key].props)
+            if (!page) {
+                console.warn(c.errorString())
+                return
+            }
+            cache[key] = page
+        } else if (page.phase === "done") {
+            page.scan() // its receipt is spent; show what is there now
+        }
+        current = key
         pageStack.clear()
-        pageStack.push(Qt.resolvedUrl(p.url), p.props)
+        pageStack.push(page)
+    }
+
+    // Ctrl+1 … Ctrl+9 open the sidebar pages in order.
+    Instantiator {
+        model: ["overview", "clean", "uninstall", "disk", "projects", "installers", "maintenance", "startup", "history"]
+        delegate: Shortcut {
+            required property int index
+            required property string modelData
+            sequence: "Ctrl+" + (index + 1)
+            onActivated: root.show(modelData)
+        }
     }
 
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
@@ -66,7 +127,34 @@ Kirigami.ApplicationWindow {
             Kirigami.Action { text: "Projects"; icon.name: "folder-development-symbolic"; checkable: true; checked: root.current === "projects"; onTriggered: root.show("projects") },
             Kirigami.Action { text: "Installers"; icon.name: "download-symbolic"; checkable: true; checked: root.current === "installers"; onTriggered: root.show("installers") },
             Kirigami.Action { text: "Maintenance"; icon.name: "tools-symbolic"; checkable: true; checked: root.current === "maintenance"; onTriggered: root.show("maintenance") },
+            Kirigami.Action { text: "Startup"; icon.name: "media-playback-start"; checkable: true; checked: root.current === "startup"; onTriggered: root.show("startup") },
             Kirigami.Action { text: "History"; icon.name: "view-history"; checkable: true; checked: root.current === "history"; onTriggered: root.show("history") }
+        ]
+    }
+
+    onClosing: (close) => {
+        if (busyPage) {
+            close.accepted = false
+            quitPrompt.open()
+        }
+    }
+
+    Kirigami.PromptDialog {
+        id: quitPrompt
+        title: "Quit while Preen is working?"
+        subtitle: (root.busyPage ? root.busyPage.title : "A page") + " is still removing or changing things. Quitting now stops it partway; what is already done stays done."
+        standardButtons: Kirigami.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: "Keep working"
+                icon.name: "dialog-cancel"
+                onTriggered: quitPrompt.close()
+            },
+            Kirigami.Action {
+                text: "Quit anyway"
+                icon.name: "application-exit"
+                onTriggered: { root.busyPage = null; Qt.quit() }
+            }
         ]
     }
 

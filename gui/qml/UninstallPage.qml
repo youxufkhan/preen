@@ -13,6 +13,8 @@ Kirigami.ScrollablePage {
     property var apps: []
     property var selectedIds: []
     property bool loading: true
+    property var plan: null   // the open removal plan page, if any
+    readonly property bool planBusy: !!plan && plan.phase === "applying"
     readonly property var sorts: [
         { text: "Name", by: (a, b) => a.label.localeCompare(b.label) },
         { text: "Size", by: (a, b) => (b.bytes || 0) - (a.bytes || 0) },
@@ -46,7 +48,11 @@ Kirigami.ScrollablePage {
     }
 
     function toggleApp(id) {
+        if (planBusy)
+            return
         selectedIds = selectedIds.includes(id) ? selectedIds.filter(value => value !== id) : selectedIds.concat([id])
+        if (plan)
+            pageStack.pop(page) // the open plan no longer matches the checked apps
     }
 
     function openPlan() {
@@ -55,7 +61,7 @@ Kirigami.ScrollablePage {
             return
         const label = selected.length === 1 ? selected[0].label : Format.plural(selected.length, "app")
         pageStack.pop(page)
-        const plan = pageStack.push(Qt.resolvedUrl("ScanPage.qml"), {
+        plan = pageStack.push(Qt.resolvedUrl("ScanPage.qml"), {
             title: label,
             command: "uninstall",
             extraArgs: selected.map(a => a.id),
@@ -93,7 +99,7 @@ Kirigami.ScrollablePage {
     Component.onCompleted: load()
 
     actions: [
-        Kirigami.Action { text: "Refresh"; icon.name: "view-refresh"; enabled: !page.loading; onTriggered: page.load() }
+        Kirigami.Action { text: "Refresh"; icon.name: "view-refresh"; enabled: !page.loading && !page.planBusy; onTriggered: page.load() }
     ]
 
     header: QQC2.Control {
@@ -124,6 +130,7 @@ Kirigami.ScrollablePage {
                 QQC2.CheckBox {
                     id: userInstalled
                     text: "User installed only"
+                    enabled: !page.planBusy
                     onToggled: {
                         if (checked)
                             page.selectedIds = page.apps.filter(a => a.user_installed && page.selectedIds.includes(a.id)).map(a => a.id)
@@ -133,7 +140,7 @@ Kirigami.ScrollablePage {
                 QQC2.Button {
                     text: page.selectedIds.length ? "Uninstall (" + page.selectedIds.length + ")" : "Uninstall"
                     icon.name: "edit-delete"
-                    enabled: !page.loading && page.selectedIds.length > 0
+                    enabled: !page.loading && !page.planBusy && page.selectedIds.length > 0
                     onClicked: page.openPlan()
                 }
             }
@@ -151,7 +158,7 @@ Kirigami.ScrollablePage {
             required property var modelData
             width: ListView.view.width
             highlighted: page.selectedIds.includes(modelData.id)
-            enabled: !modelData.disabled
+            enabled: !modelData.disabled && !page.planBusy
             onClicked: page.toggleApp(modelData.id)
 
             contentItem: RowLayout {

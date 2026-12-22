@@ -53,6 +53,7 @@ func TestDangerousRefused(t *testing.T) {
 }
 
 func TestCleanableAllowed(t *testing.T) {
+	skipRootHome(t)
 	for _, p := range cleanable() {
 		if err := ValidateDelete(p); err != nil {
 			t.Errorf("refused cleanable path: %v", err)
@@ -123,4 +124,86 @@ func FuzzValidateDelete(f *testing.F) {
 			t.Fatalf("accepted secrets path %q", s)
 		}
 	})
+}
+
+var passwordStores = []string{"Login Data", "Login Data-journal", "key4.db", "logins.json", "cert9.db", "Web Data", "places.sqlite", "Bookmarks"}
+
+func TestValidatePrivacy(t *testing.T) {
+	skipRootHome(t)
+	ok := []string{
+		home + "/.config/google-chrome/Default/History", home + "/.config/google-chrome/Profile 1/Cookies",
+		home + "/.config/google-chrome/Default/Network/Cookies", home + "/.mozilla/firefox/x.default/cookies.sqlite",
+		home + "/.local/share/recently-used.xbel", home + "/.local/share/RecentDocuments/a.desktop", home + "/.bash_history",
+	}
+	for _, p := range ok {
+		if err := ValidatePrivacy(p); err != nil {
+			t.Errorf("refused %q: %v", p, err)
+		}
+	}
+	bad := []string{"/tmp/History", "/etc/History", home + "/.ssh/History", home, home + "/.config", home + "/Documents/report.pdf", home + "/../History"}
+	for _, n := range passwordStores {
+		bad = append(bad, home+"/.config/google-chrome/Default/"+n, home+"/.mozilla/firefox/x.default/"+n)
+	}
+	for _, p := range bad {
+		if ValidatePrivacy(p) == nil {
+			t.Errorf("accepted %q", p)
+		}
+	}
+	if ValidateDelete(home+"/.config/google-chrome/Default/Cookies") == nil {
+		t.Error("ValidateDelete accepted Cookies")
+	}
+	link := filepath.Join(t.TempDir(), "x")
+	if err := os.Symlink("/etc/passwd", link); err == nil && ValidatePrivacy(link) == nil {
+		t.Error("accepted symlink")
+	}
+}
+
+// Property: neither validator ever accepts a password, key or certificate store.
+func FuzzValidatePrivacy(f *testing.F) {
+	for _, n := range passwordStores {
+		f.Add(home + "/.config/google-chrome/Default/" + n)
+	}
+	f.Add(home + "/.bash_history")
+	f.Fuzz(func(t *testing.T, s string) {
+		base := filepath.Base(filepath.Clean(s))
+		for _, n := range []string{"Login Data", "key4.db", "logins.json", "cert9.db"} {
+			if base == n && (ValidatePrivacy(s) == nil || ValidateDelete(s) == nil) {
+				t.Fatalf("accepted password store %q", s)
+			}
+		}
+		if ValidatePrivacy(s) == nil && !strings.HasPrefix(filepath.Clean(s), home+"/") {
+			t.Fatalf("accepted privacy path outside home %q", s)
+		}
+	})
+}
+
+func TestHomeTrash(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", filepath.Join(tmp, "data"))
+	for i := 0; i < 2; i++ {
+		f := filepath.Join(tmp, "a b%.txt")
+		if err := os.WriteFile(f, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := homeTrash(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	trash := filepath.Join(tmp, "data", "Trash")
+	for _, name := range []string{"a b%.txt", "a b%.txt.2"} {
+		if _, err := os.Stat(filepath.Join(trash, "files", name)); err != nil {
+			t.Error(err)
+		}
+		b, err := os.ReadFile(filepath.Join(trash, "info", name+".trashinfo"))
+		if err != nil || !strings.Contains(string(b), "Path="+filepath.ToSlash(tmp)+"/a%20b%25.txt\n") {
+			t.Errorf("info %s = %q, %v", name, b, err)
+		}
+	}
+}
+
+// Package builds (rpmbuild, sbuild) run as root, and /root is a system path by design.
+func skipRootHome(t *testing.T) {
+	if home == "/root" || strings.HasPrefix(home, "/root/") {
+		t.Skip("HOME is /root, which ValidateDelete refuses on purpose")
+	}
 }

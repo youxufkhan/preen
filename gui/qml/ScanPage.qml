@@ -24,7 +24,8 @@ Kirigami.ScrollablePage {
 
     signal applied()
 
-    property string phase: "scanning"   // scanning | ready | applying | done | error
+    property string phase: "scanning"   // scanning | ready | cancelled | applying | done | error
+    onPhaseChanged: applicationWindow().setBusy(page, phase === "applying")
     property string status: ""
     property string errorText: ""
     property real selectedBytes: 0
@@ -41,9 +42,15 @@ Kirigami.ScrollablePage {
     property int stepTotal: 0
     property real foundSoFar: 0
     property var scanFolders: []
+    property string plan: ""            // id of the list the dry run saved; applying uses exactly that list
+    property var previewIds: ({})       // rows shown while scanning, updated in place by the final list
+    property real heldBytes: 0          // selectable once the apps holding them are closed
+    property var heldBy: []
 
     function scan() {
         items.clear()
+        plan = ""
+        previewIds = {}
         errorText = ""
         freed = 0
         shownFreed = 0
@@ -58,8 +65,14 @@ Kirigami.ScrollablePage {
             pathsEngine.run(["purge", "--paths"])
     }
 
+    function stopScan() {
+        engine.cancel()
+        items.clear()
+        phase = "cancelled"
+    }
+
     function apply() {
-        let args = [command, "--yes"]
+        let args = [command, "--yes"].concat(plan ? ["--from-plan", plan] : [])
         for (let i = 0; i < items.count; i++) {
             const it = items.get(i)
             if (it.selected)
@@ -99,11 +112,16 @@ Kirigami.ScrollablePage {
     }
 
     function recount() {
-        let bytes = 0, n = 0, found = 0, max = 1, root = false
+        let bytes = 0, n = 0, found = 0, max = 1, root = false, held = 0, who = []
         for (let i = 0; i < items.count; i++) {
             const it = items.get(i)
             if (!it.disabled)
                 found++
+            if (it.busy) {
+                held += it.bytes
+                if (!who.includes(it.busy))
+                    who.push(it.busy)
+            }
             max = Math.max(max, it.bytes)
             if (it.selected) {
                 bytes += it.bytes
@@ -116,6 +134,29 @@ Kirigami.ScrollablePage {
         foundCount = found
         maxBytes = max
         rootSelected = root
+        heldBytes = held
+        heldBy = who
+    }
+
+    function row(it) {
+        return {
+            id: it.id, group: it.group, label: it.label, bytes: it.bytes || 0, risk: it.risk || "safe",
+            selected: !!it.selected, disabled: !!it.disabled, root: !!it.root, note: it.note || "", busy: it.busy || "",
+            requires: JSON.stringify(it.requires || []), icon: it.icon || "", entries: JSON.stringify(it.entries || []), result: "", message: ""
+        }
+    }
+
+    // Preview rows arrive as each location finishes; keep them in the engine's final order (group, then size).
+    function insertSorted(r) {
+        const rank = Format.groupRank(r.group)
+        let i = 0
+        for (; i < items.count; i++) {
+            const o = items.get(i)
+            const k = Format.groupRank(o.group)
+            if (k > rank || (k === rank && o.bytes < r.bytes))
+                break
+        }
+        items.insert(i, r)
     }
 
     function handle(e) {
@@ -127,15 +168,26 @@ Kirigami.ScrollablePage {
             stepTotal = e.total || 0
             foundSoFar = e.bytes || 0
             break
+        case "found":
+            if (phase === "scanning") {
+                previewIds[e.item.id] = true
+                insertSorted(row(e.item))
+            }
+            break
         case "item": {
             if (phase !== "scanning")
                 break // the apply run repeats the list; keep the rows we already show
-            const it = e.item
-            items.append({
-                id: it.id, group: it.group, label: it.label, bytes: it.bytes || 0, risk: it.risk || "safe",
-                selected: !!it.selected, disabled: !!it.disabled, root: !!it.root, note: it.note || "",
-                requires: JSON.stringify(it.requires || []), icon: it.icon || "", entries: JSON.stringify(it.entries || []), result: "", message: ""
-            })
+            const r = row(e.item)
+            if (!previewIds[r.id]) {
+                items.append(r)
+                break
+            }
+            for (let i = 0; i < items.count; i++) {
+                if (items.get(i).id === r.id) {
+                    items.set(i, r)
+                    break
+                }
+            }
             break
         }
         case "result":
@@ -150,8 +202,11 @@ Kirigami.ScrollablePage {
             break
         case "done":
             if (phase === "scanning") {
+                plan = e.plan || ""
                 recount()
                 phase = "ready"
+                if (command === "clean")
+                    applicationWindow().cleanTotal = { bytes: e.bytes || 0, time: Date.now() }
             } else if (phase === "applying") {
                 freed = e.bytes || 0
                 freedCount = e.count || 0
@@ -159,6 +214,7 @@ Kirigami.ScrollablePage {
                 phase = "done"
                 countUp.restart()
                 page.applied()
+                applicationWindow().contentChanged()
             }
             break
         case "error":
@@ -217,12 +273,19 @@ Kirigami.ScrollablePage {
             onTriggered: foldersDialog.open()
         },
         Kirigami.Action {
+            id: rescan
             text: "Scan again"
             icon.name: "view-refresh"
             enabled: page.phase !== "scanning" && page.phase !== "applying"
             onTriggered: page.scan()
         }
     ]
+
+    Shortcut {
+        sequences: [StandardKey.Refresh]
+        enabled: page.visible && rescan.enabled // every scan page stays alive; only the one on screen listens
+        onActivated: page.scan()
+    }
 
     header: ColumnLayout {
         spacing: 0
@@ -237,8 +300,9 @@ Kirigami.ScrollablePage {
                     : page.phase === "ready" && page.folders && page.scanFolders.length > 0 ? "Searched " + page.folderList() : ""
             value: {
                 switch (page.phase) {
-                case "scanning": return ""
-                case "applying": return ""
+                case "scanning":
+                case "applying":
+                case "cancelled": return ""
                 case "done": return page.countMode ? Format.plural(page.freedCount, "task") + " done" : "Freed " + Format.bytes(page.shownFreed)
                 case "error": return ""
                 default: return page.countMode ? Format.plural(page.selectedCount, "task") : Format.bytes(page.selectedBytes)
@@ -252,6 +316,7 @@ Kirigami.ScrollablePage {
                                     + (page.failedCount > 0 ? " · " + page.failedCount + " failed, see below" : "")
                                     + (page.freeAfter > 0 ? " · " + Format.bytes(page.freeAfter) + " free on /" : "")
                 case "error": return ""
+                case "cancelled": return "Scan cancelled"
                 default: return page.foundCount === 0 ? "" : page.heroCaption + (page.heroCaption ? " · " : "")
                                 + page.selectedCount + " of " + Format.plural(page.foundCount, page.unit) + " selected"
                 }
@@ -268,8 +333,17 @@ Kirigami.ScrollablePage {
             QQC2.Button {
                 text: "Cancel"
                 visible: page.phase === "scanning"
-                onClicked: { engine.cancel(); page.phase = "ready"; page.recount() }
+                onClicked: page.stopScan()
             }
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            visible: page.phase === "ready" && page.heldBy.length > 0
+            type: Kirigami.MessageType.Information
+            text: "Close " + Format.joinAnd(page.heldBy) + " to clean " + Format.bytes(page.heldBytes) + " more, then scan again."
+            actions: Kirigami.Action { text: "Scan again"; icon.name: "view-refresh"; onTriggered: page.scan() }
         }
 
         Kirigami.InlineMessage {
@@ -343,12 +417,12 @@ Kirigami.ScrollablePage {
                     }
                     RowLayout {
                         spacing: Kirigami.Units.smallSpacing
-                        visible: badge.visible || note.text !== ""
+                        visible: badge.text !== "" || note.text !== "" // badge.visible would loop: it follows this row's visibility
                         Layout.fillWidth: true
                         RiskBadge { id: badge; risk: row.model.risk }
                         QQC2.Label {
                             id: note
-                            text: row.model.result === "failed" ? row.model.message : row.model.note
+                            text: row.model.message || row.model.note // why it failed or was skipped, else the scan note
                             color: row.model.result === "failed" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
                             font: Kirigami.Theme.smallFont
                             elide: Text.ElideRight
@@ -372,6 +446,16 @@ Kirigami.ScrollablePage {
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 5
                 }
             }
+        }
+
+        Kirigami.PlaceholderMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: page.phase === "cancelled"
+            icon.name: "dialog-cancel"
+            text: "Scan cancelled"
+            explanation: "Nothing was changed."
+            helpfulAction: Kirigami.Action { text: "Scan again"; icon.name: "view-refresh"; onTriggered: page.scan() }
         }
 
         Kirigami.PlaceholderMessage {
