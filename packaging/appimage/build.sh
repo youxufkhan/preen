@@ -28,10 +28,18 @@ fi
 
 if [ ! -e "$QT/lib/libKirigami.so.6" ]; then
     mkdir -p "$WORK/src"
-    for r in extra-cmake-modules kirigami; do
-        [ -d "$WORK/src/$r" ] || curl -fsSL "https://invent.kde.org/frameworks/$r/-/archive/v$KF_VERSION/$r-v$KF_VERSION.tar.gz" | tar xz -C "$WORK/src"
-        [ -d "$WORK/src/$r" ] || mv "$WORK/src/$r-v$KF_VERSION" "$WORK/src/$r"
-    done
+    # KDE's release server; invent.kde.org refuses GitHub's build machines
+    while read -r sum r; do
+        [ -d "$WORK/src/$r" ] && continue
+        t=$r-$KF_VERSION.tar.xz
+        curl -fsSL --retry 5 --retry-all-errors -o "$WORK/src/$t" "https://download.kde.org/stable/frameworks/${KF_VERSION%.*}/$t"
+        echo "$sum  $WORK/src/$t" | sha256sum -c -
+        tar xJf "$WORK/src/$t" -C "$WORK/src"
+        mv "$WORK/src/$r-$KF_VERSION" "$WORK/src/$r"
+    done <<SUMS
+7006017c00c817ff4c056995146d271791d1487a398d39ea6cac1cd59a8bf402 extra-cmake-modules
+dd5aa1b5b8fbc4eb731227851af7ca9caa1dcaac0dc99421dbd3d0d58d988329 kirigami
+SUMS
     cmake -S "$WORK/src/extra-cmake-modules" -B "$WORK/b-ecm" -G Ninja -DCMAKE_INSTALL_PREFIX="$QT" -DBUILD_TESTING=OFF \
         -DBUILD_HTML_DOCS=OFF -DBUILD_MAN_DOCS=OFF -DBUILD_QTHELP_DOCS=OFF
     cmake --build "$WORK/b-ecm" && cmake --install "$WORK/b-ecm"
