@@ -18,14 +18,16 @@
 
 <br/>
 
-Clean, uninstall, analyze, and monitor Linux from one application. Preen is built for Ubuntu and Kubuntu (the desktop app needs 26.04 or newer) and inspired by [Mole](https://github.com/tw93/mole) for macOS.
+Clean, uninstall, analyze, and monitor Linux from one application. It runs on Debian, Ubuntu, Fedora, Arch and openSUSE, and is inspired by [Mole](https://github.com/tw93/mole) for macOS.
 
 - **Clean**: removes caches, logs, old snap versions, crash dumps, old kernels, browser and Electron app caches, and developer caches (uv, pnpm, npm, Bun, pip, Gradle, Cargo, Go).
-- **Uninstall**: removes apt, snap, Flatpak, and AppImage applications together with residual files. Configuration files remain unless specifically selected. Sort by name, size, least used or recently installed.
-- **Disk**: inspects disk usage folder by folder and moves items to the Trash.
+- **Privacy** (in Clean): browser history and cookies, the recent files list and terminal history. Never pre-selected; saved passwords are never touched.
+- **Uninstall**: removes apt, dnf, pacman, zypper, snap, Flatpak, and AppImage applications together with residual files. Configuration files remain unless specifically selected. Sort by name, size, least used or recently installed.
+- **Disk**: inspects disk usage folder by folder, as a list or a map, and moves items to the Trash.
 - **Projects**: removes rebuildable `node_modules`, `target`, `build`, `.venv`, and similar build directories from the folders you choose (**Folders…** in the app, or `preen purge --add-path`).
 - **Installers**: cleans leftover `.deb`, `.rpm`, `.run`, `.AppImage`, and `.iso` files from Downloads and Desktop.
 - **Maintenance**: rebuilds font and application menu caches, flushes DNS, configures snap retention, and checks systemd service health.
+- **Startup**: turns apps and your own background services that start at login off and on.
 - **Overview**: reports CPU load, memory distribution, disk throughput, network traffic, battery health, thermal sensors, and active processes.
 
 Every removal is presented for review before execution. Nothing runs in the background.
@@ -68,16 +70,16 @@ See the [changelog](CHANGELOG.md) for release history.
 | **Cleaning** | | | | | |
 | App caches, logs, temp files, Trash | ✅ | ✅ | ❌ | ✅ | ✅ |
 | Browser caches | ✅ | ✅ | ❌ | ✅ | ✅ |
-| Browser privacy data (cookies, history, passwords) | ❌ | ✅ | ❌ | ✅ | ❌ |
+| Browser privacy data (cookies, history, passwords) | ◐ never passwords | ✅ | ❌ | ✅ | ❌ |
 | Developer caches (npm, pnpm, uv, pip, Gradle, Cargo, Go) | ✅ | ❌ | ❌ | ❌ | ✅ |
-| Package manager leftovers | ✅ apt, snaps, old kernels | ◐ apt, snaps; no kernels | ❌ | – | ✅ Homebrew |
+| Package manager leftovers | ✅ apt, dnf, pacman, zypper, snaps | ◐ apt, snaps; no kernels | ❌ | – | ✅ Homebrew |
 | Project build folders (`node_modules`, `target`, `.venv`) | ✅ | ❌ | ❌ | ❌ | ✅ |
 | Downloaded installer files | ✅ | ❌ | ❌ | ❌ | ✅ |
 | Preview before deleting | ✅ | ✅ | – | ✅ | ✅ |
 | Shred files, wipe free space | ❌ | ✅ | ❌ | ✅ | ❌ |
 | **Apps** | | | | | |
-| Uninstall apps with their leftovers | ✅ apt, snap, Flatpak, AppImage | ❌ | ❌ | ◐ runs the app's own uninstaller | ✅ |
-| Startup apps manager | ❌ | ❌ | ❌ | ✅ | ❌ |
+| Uninstall apps with their leftovers | ✅ apt, dnf, pacman, zypper, snap, Flatpak, AppImage | ❌ | ❌ | ◐ runs the app's own uninstaller | ✅ |
+| Startup apps manager | ✅ | ❌ | ❌ | ✅ | ❌ |
 | Software updater | ❌ | ❌ | ❌ | ✅ paid | ❌ |
 | **Disk and system** | | | | | |
 | Disk usage explorer | ✅ | ❌ | ❌ | ✅ | ✅ |
@@ -90,24 +92,24 @@ See the [changelog](CHANGELOG.md) for release history.
 
 The CCleaner column is the Windows version. The Mole column is the free command-line tool. Checked November 2026.
 
-Preen does not yet do privacy cleaning, secure wiping, startup apps, duplicate files, process control or GPU stats. For now, use BleachBit for privacy cleaning and wiping, and btop for process control.
+Preen does not do secure wiping, duplicate files, process control or GPU stats. Use BleachBit for wiping and btop for process control.
 
 ## Install
 
-One-line installer. It installs the desktop app on Ubuntu and Kubuntu 26.04 or newer, and the command-line engine everywhere else (Ubuntu 24.04, Debian, Arch, Fedora):
+One-line installer. It installs the `.deb` on Debian 13 and Ubuntu or Kubuntu 26.04 and newer, and the AppImage on Ubuntu 24.04, Fedora, Arch, openSUSE and other systems with glibc 2.39 or newer. Servers, older systems and arm64 get the command-line engine (`--cli` forces it):
 
 ```bash
 curl -fsSL https://preen.yousufkhan.uk/install.sh | sh
 ```
 
-Or install the package manually on Ubuntu or Kubuntu 26.04 or newer (the desktop app needs Qt 6.10 and KDE Kirigami 6):
+Or install the package manually on Debian 13, or Ubuntu or Kubuntu 26.04 or newer (it needs Qt 6.8 and KDE Kirigami 6):
 
 ```bash
-wget https://github.com/youxufkhan/preen/releases/download/v0.1.3/preen_0.1.3_amd64.deb
-sudo apt install ./preen_0.1.3_amd64.deb
+wget https://github.com/youxufkhan/preen/releases/download/v0.1.4/preen_0.1.4_amd64.deb
+sudo apt install ./preen_0.1.4_amd64.deb
 ```
 
-On other distributions, use the command-line engine on its own (`preen-linux-amd64` on the [releases page](https://github.com/youxufkhan/preen/releases)) or build from source (see Build below). Arch users can build the desktop app with `makepkg -si` from `packaging/arch/PKGBUILD`, and Fedora users with `rpmbuild -bb packaging/fedora/preen.spec`; both use the distribution's own Qt and Kirigami. Uninstall and Clean understand dnf, pacman and zypper as well as apt.
+Elsewhere, download the AppImage or the command-line engine (`preen-linux-amd64`, `preen-linux-arm64`) from the [releases page](https://github.com/youxufkhan/preen/releases), or build from source (see Build below). Arch users can build the desktop app with `makepkg -si` from `packaging/arch/PKGBUILD`, and Fedora users with `rpmbuild -bb packaging/fedora/preen.spec`; both use the distribution's own Qt and Kirigami. Uninstall and Clean understand dnf, pacman and zypper as well as apt.
 
 Then open **Preen** from the app menu, or use the terminal:
 
