@@ -43,3 +43,4 @@ jobs:
         with:
           name: preen-deb
           path: build/preen_*_amd64.deb
+          retention-days: 1
