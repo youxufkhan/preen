@@ -288,10 +288,12 @@ func osName() string {
 
 var realFS = map[string]bool{"ext4": true, "ext3": true, "btrfs": true, "xfs": true, "f2fs": true, "vfat": true, "exfat": true, "ntfs": true, "ntfs3": true, "fuseblk": true, "zfs": true}
 
+var mountsFile = "/proc/mounts" // replaced in tests
+
 func disks() []DiskSt {
-	var out []DiskSt
+	out := []DiskSt{} // never null in --json: the Overview page reads its length
 	seen := map[string]bool{}
-	for _, l := range lines("/proc/mounts") {
+	for _, l := range lines(mountsFile) {
 		f := strings.Fields(l)
 		if len(f) < 3 || !realFS[f[2]] || seen[f[0]] || strings.HasPrefix(f[1], "/snap") || f[1] == "/boot/efi" {
 			continue

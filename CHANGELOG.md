@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.5](https://github.com/youxufkhan/preen/releases/tag/v0.1.5) (unreleased)
+
+- Overview no longer breaks on systems where no disk is detected, such as containers.
+- The comparison with Mole now covers its new Linux command-line version.
+
 ## [0.1.4](https://github.com/youxufkhan/preen/releases/tag/v0.1.4) (2026-12-22)
 
 - Switching pages or closing the window no longer stops a clean or uninstall halfway; Preen asks you to wait or confirm.

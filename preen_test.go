@@ -570,3 +570,12 @@ func TestStartupToggleRoundTrip(t *testing.T) {
 		t.Error("protected or invalid unit accepted")
 	}
 }
+
+func TestDisksIsNeverNullInJSON(t *testing.T) {
+	old := mountsFile
+	defer func() { mountsFile = old }()
+	mountsFile = filepath.Join(t.TempDir(), "mounts") // no such file, so no disks
+	if b, _ := json.Marshal(disks()); string(b) != "[]" {
+		t.Errorf("disks() = %s, want []", b)
+	}
+}
