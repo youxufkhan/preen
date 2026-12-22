@@ -1111,7 +1111,7 @@
                 <td>Yes</td>
                 <td>Yes</td>
                 <td>No (Windows/Mac)</td>
-                <td>No (macOS only)</td>
+                <td>Yes (since November 2026)</td>
               </tr>
               <tr>
                 <td>Desktop app</td>
@@ -1119,7 +1119,7 @@
                 <td>Yes (GTK)</td>
                 <td>No (Terminal)</td>
                 <td>Yes</td>
-                <td>Separate paid app</td>
+                <td>No on Linux (Terminal)</td>
               </tr>
               <tr>
                 <td>Command line with JSON</td>
@@ -1127,7 +1127,7 @@
                 <td>Partial (no JSON)</td>
                 <td>No</td>
                 <td>Few switches</td>
-                <td>Yes</td>
+                <td>Partial (status, disk, history)</td>
               </tr>
               <tr>
                 <td>License</td>
@@ -1135,7 +1135,7 @@
                 <td>GPL-3.0</td>
                 <td>Apache-2.0</td>
                 <td>Proprietary</td>
-                <td>GPL-3.0 (CLI)</td>
+                <td>GPL-3.0</td>
               </tr>
 
               <tr class="category-header">
@@ -1159,11 +1159,11 @@
               </tr>
               <tr>
                 <td>Package manager leftovers</td>
-                <td class="col-preen">Yes (apt, snap, kernels)</td>
+                <td class="col-preen">Yes (apt, dnf, pacman, zypper, snap, kernels)</td>
                 <td>Partial (no kernels)</td>
                 <td>No</td>
                 <td>N/A</td>
-                <td>Yes (Homebrew)</td>
+                <td>Partial (pacman, apt; no kernels)</td>
               </tr>
               <tr>
                 <td>Project build folders (node_modules, .venv)</td>
@@ -1179,7 +1179,7 @@
                 <td>No</td>
                 <td>No</td>
                 <td>No</td>
-                <td>Yes</td>
+                <td>No</td>
               </tr>
               <tr>
                 <td>Preview before deleting</td>
@@ -1199,7 +1199,7 @@
                 <td>No</td>
                 <td>No</td>
                 <td>Partial</td>
-                <td>Yes</td>
+                <td>Yes (pacman, AUR, apt, snap, Flatpak, AppImage)</td>
               </tr>
               <tr>
                 <td>Disk space explorer</td>
@@ -1223,13 +1223,13 @@
                 <td>No</td>
                 <td>No</td>
                 <td>Registry only</td>
-                <td>Yes</td>
+                <td>Partial (no DNS)</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p style="font-size: 12px; color: var(--text-dim); margin-top: 10px; text-align: center;">
-          Preen never touches saved passwords, and does not do secure shredding or GPU telemetry. For file wiping, use BleachBit; for process signaling, use btop.
+          Preen never touches saved passwords, and does not do secure shredding or GPU telemetry. For file wiping, use BleachBit; for process signaling, use btop. The Mole column is its Linux command-line tool, version 0.10.0, checked December 2026.
         </p>
       </div>
     </section>

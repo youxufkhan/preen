@@ -18,7 +18,7 @@
 
 <br/>
 
-Clean, uninstall, analyze, and monitor Linux from one application. It runs on Debian, Ubuntu, Fedora, Arch and openSUSE, and is inspired by [Mole](https://github.com/tw93/mole) for macOS.
+Clean, uninstall, analyze, and monitor Linux from one application. It is a desktop app with a full command line, runs on Debian, Ubuntu, Fedora, Arch and openSUSE, and is inspired by [Mole](https://github.com/tw93/mole).
 
 - **Clean**: removes caches, logs, old snap versions, crash dumps, old kernels, browser and Electron app caches, and developer caches (uv, pnpm, npm, Bun, pip, Gradle, Cargo, Go).
 - **Privacy** (in Clean): browser history and cookies, the recent files list and terminal history. Never pre-selected; saved passwords are never touched.
@@ -63,23 +63,23 @@ See the [changelog](CHANGELOG.md) for release history.
 | | Preen | BleachBit | btop | CCleaner | Mole |
 |---|:-:|:-:|:-:|:-:|:-:|
 | **Platform and interface** | | | | | |
-| Runs on Linux | ✅ | ✅ | ✅ | ❌ Windows, macOS, Android | ❌ macOS (Windows beta) |
-| Desktop app | ✅ KDE (Kirigami) | ✅ GTK | ❌ terminal | ✅ | ◐ separate paid Mac app |
-| Command line with JSON output | ✅ | ◐ no JSON | ❌ | ◐ a few switches | ✅ |
-| Free and open source | ✅ GPL-3 | ✅ GPL-3 | ✅ Apache-2.0 | ❌ freemium | ✅ GPL-3 (CLI) |
+| Runs on Linux | ✅ | ✅ | ✅ | ❌ Windows, macOS, Android | ✅ since November 2026 |
+| Desktop app | ✅ KDE (Kirigami) | ✅ GTK | ❌ terminal | ✅ | ❌ terminal on Linux |
+| Command line with JSON output | ✅ | ◐ no JSON | ❌ | ◐ a few switches | ◐ status, disk and history |
+| Free and open source | ✅ GPL-3 | ✅ GPL-3 | ✅ Apache-2.0 | ❌ freemium | ✅ GPL-3 |
 | **Cleaning** | | | | | |
 | App caches, logs, temp files, Trash | ✅ | ✅ | ❌ | ✅ | ✅ |
 | Browser caches | ✅ | ✅ | ❌ | ✅ | ✅ |
 | Browser privacy data (cookies, history, passwords) | ◐ never passwords | ✅ | ❌ | ✅ | ❌ |
 | Developer caches (npm, pnpm, uv, pip, Gradle, Cargo, Go) | ✅ | ❌ | ❌ | ❌ | ✅ |
-| Package manager leftovers | ✅ apt, dnf, pacman, zypper, snaps | ◐ apt, snaps; no kernels | ❌ | – | ✅ Homebrew |
+| Package manager leftovers | ✅ apt, dnf, pacman, zypper, snaps | ◐ apt, snaps; no kernels | ❌ | – | ◐ pacman, apt; no kernels |
 | Project build folders (`node_modules`, `target`, `.venv`) | ✅ | ❌ | ❌ | ❌ | ✅ |
-| Downloaded installer files | ✅ | ❌ | ❌ | ❌ | ✅ |
+| Downloaded installer files | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Preview before deleting | ✅ | ✅ | – | ✅ | ✅ |
 | Shred files, wipe free space | ❌ | ✅ | ❌ | ✅ | ❌ |
 | **Apps** | | | | | |
-| Uninstall apps with their leftovers | ✅ apt, dnf, pacman, zypper, snap, Flatpak, AppImage | ❌ | ❌ | ◐ runs the app's own uninstaller | ✅ |
-| Startup apps manager | ✅ | ❌ | ❌ | ✅ | ❌ |
+| Uninstall apps with their leftovers | ✅ apt, dnf, pacman, zypper, snap, Flatpak, AppImage | ❌ | ❌ | ◐ runs the app's own uninstaller | ✅ pacman, AUR, apt, snap, Flatpak, AppImage |
+| Startup apps manager | ✅ | ❌ | ❌ | ✅ | ◐ reports broken entries |
 | Software updater | ❌ | ❌ | ❌ | ✅ paid | ❌ |
 | **Disk and system** | | | | | |
 | Disk usage explorer | ✅ | ❌ | ❌ | ✅ | ✅ |
@@ -88,11 +88,11 @@ See the [changelog](CHANGELOG.md) for release history.
 | Process list and control | ◐ busiest processes, no kill | ❌ | ✅ tree view, signals | ❌ | ◐ busiest processes |
 | GPU stats | ❌ | ❌ | ✅ | ❌ | ✅ |
 | Temperatures and battery health | ✅ | ❌ | ✅ | ❌ | ✅ |
-| Maintenance (DNS, font and menu caches, SSD trim) | ✅ | ❌ | ❌ | ◐ Windows registry | ✅ |
+| Maintenance (DNS, font and menu caches, SSD trim) | ✅ | ❌ | ❌ | ◐ Windows registry | ◐ font and menu caches; reports SSD trim |
 
-The CCleaner column is the Windows version. The Mole column is the free command-line tool. Checked November 2026.
+The CCleaner column is the Windows version. The Mole column is its Linux command-line tool, version 0.10.0. Checked December 2026.
 
-Preen does not do secure wiping, duplicate files, process control or GPU stats. Use BleachBit for wiping and btop for process control.
+Preen does not do secure wiping, duplicate files, process control or GPU stats. Use BleachBit for wiping and btop for process control. If you prefer a terminal menu or want GPU stats, try Mole.
 
 ## Install
 
@@ -135,6 +135,8 @@ Every command that removes something accepts `--dry-run`, `--yes`, `--json`, `--
 In the desktop app, Ctrl+1 to Ctrl+9 open the pages, F5 scans again, and Ctrl+F searches apps in Uninstall.
 
 ## Safety
+
+Preen is built with AI coding assistance. The rules below are enforced in code and covered by tests, and `--dry-run` shows what any command would remove.
 
 - Every delete goes through one check (`internal/safe`). It refuses system folders, top-level folders, your home folder, `~/.ssh`, `~/.gnupg`, keyrings, browser password and cookie files, and symlinks that lead into any of them. A fuzz test guards it. Inside browser profiles, Clean removes cache folders; history and cookies appear only under Privacy, are never pre-selected or part of `--all`, and go through a second check (`safe.ValidatePrivacy`) that accepts only those named files. Saved passwords, keys and certificates are refused by both checks. A whole profile folder is only moved to the Trash if you select it yourself (Uninstall settings and data, or Disk).
 - Preen never runs as root. System items go through `pkexec preen helper <action>`, which accepts only a fixed list of named actions and re-checks each one. Removing a package that would take a desktop metapackage or a system package with it is refused.

@@ -1,6 +1,6 @@
-# Maintainer: Preen contributors
+# Maintainer: Yousuf Khan <https://github.com/youxufkhan>
 pkgname=preen
-pkgver=0.1.4
+pkgver=0.1.5
 pkgrel=1
 pkgdesc='Clean, uninstall, analyze and monitor Linux, with every change shown for review first'
 arch=('x86_64' 'aarch64')
@@ -11,6 +11,7 @@ optdepends=('qqc2-desktop-style: native Plasma look for the desktop app')
 options=('!debug')
 makedepends=('go' 'pkgconf')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# The checksum exists only once the tag does: run updpkgsums before publishing to the AUR.
 sha256sums=('SKIP')
 
 build() {
