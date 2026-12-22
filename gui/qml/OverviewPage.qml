@@ -345,7 +345,7 @@ Kirigami.ScrollablePage {
                 barColor: page.battery && page.battery.percent < 15 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.positiveTextColor
             }
             QQC2.Label {
-                visible: page.battery && page.battery.health_percent > 0
+                visible: !!page.battery && page.battery.health_percent > 0
                 text: page.battery ? "Holds " + page.battery.health_percent + "% of its design capacity" : ""
                 color: page.battery && page.battery.health_percent < 60 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.disabledTextColor
                 font: Kirigami.Theme.smallFont

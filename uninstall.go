@@ -210,7 +210,7 @@ func removalItem(a *App) *Item {
 		} else if removed := nativeSimulate(b, ref); len(removed) > 0 {
 			it.Entries = nativeEntries(b, removed)
 			if n := len(it.Entries) - 1; n > 0 {
-				it.Note = fmt.Sprintf("also removes %s", plural(n, "dependent package"))
+				it.Note = fmt.Sprintf("also removes %s", plural(n, "other package"))
 			}
 		} else { // zypper only simulates as root
 			it.Entries = nativeEntries(b, []string{ref})

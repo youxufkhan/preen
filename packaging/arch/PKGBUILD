@@ -1,6 +1,6 @@
 # Maintainer: Yousuf Khan <https://github.com/youxufkhan>
 pkgname=preen
-pkgver=0.1.5
+pkgver=0.1.6
 pkgrel=1
 pkgdesc='Clean, uninstall, analyze and monitor Linux, with every change shown for review first'
 arch=('x86_64' 'aarch64')
@@ -12,7 +12,7 @@ options=('!debug')
 makedepends=('go' 'pkgconf')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # The checksum exists only once the tag does: run updpkgsums after each release.
-sha256sums=('6e578ab8169207ae1ce785197f59baa0cd4b495121ccdcbabc7e890780acfbe5')
+sha256sums=('SKIP')
 
 build() {
   cd "$pkgname-$pkgver"

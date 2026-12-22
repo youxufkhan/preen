@@ -6,7 +6,7 @@ import (
 	"os"
 )
 
-var version = "0.1.5"
+var version = "0.1.6"
 
 const usageText = `Preen: clean, uninstall, analyze and monitor Linux.
 

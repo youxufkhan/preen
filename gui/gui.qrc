@@ -14,6 +14,7 @@
     <file>qml/HealthRing.qml</file>
     <file>qml/ProjectFolders.qml</file>
     <file>qml/SizeBar.qml</file>
+    <file>qml/ModelCheckBox.qml</file>
     <file>qml/Treemap.qml</file>
     <file>qml/Sparkline.qml</file>
     <file>qml/RiskBadge.qml</file>
