@@ -80,7 +80,7 @@
         "name": "Which Linux distributions does Preen support?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Preen has a desktop app for x86_64 Linux. On Debian 13 and Ubuntu or Kubuntu 26.04 and newer it is a .deb package; on Ubuntu 24.04, Fedora, Arch Linux, openSUSE and other systems with glibc 2.39 or newer it is an AppImage. The one-line installer picks the right one, and sets up the command-line engine on servers, older systems and arm64. Uninstalling system packages works with apt, dnf, pacman and zypper."
+          "text": "Preen has a desktop app for x86_64 Linux. On Debian 13 and Ubuntu or Kubuntu 26.04 and newer it is a .deb package; on Ubuntu 24.04, Fedora, Arch Linux, openSUSE and other systems with glibc 2.39 or newer it is an AppImage. The one-line installer picks the right one, and sets up the command-line engine on servers, older systems and arm64. On Fedora 43 and newer, the COPR package gives you the desktop app on x86_64 and arm64, with updates through dnf. Uninstalling system packages works with apt, dnf, pacman and zypper."
         }
       },
       {
@@ -866,7 +866,7 @@
             <a href="https://github.com/youxufkhan/preen/releases/latest" target="_blank" rel="noopener noreferrer">All downloads</a>
           </div>
 
-          <p class="hero-note">The .deb is for Debian 13 and Ubuntu 26.04 or newer. The install command also covers Ubuntu 24.04, Fedora, Arch and openSUSE. Free and open source, GPL-3.0.</p>
+          <p class="hero-note">The .deb is for Debian 13 and Ubuntu 26.04 or newer. The install command also covers Ubuntu 24.04, Fedora, Arch and openSUSE. On Fedora you can also use <code>sudo dnf copr enable youxufkhan/preen</code>, then <code>sudo dnf install preen</code>. Free and open source, GPL-3.0.</p>
         </div>
 
         <figure class="hero-shot">
@@ -1250,7 +1250,7 @@
 
           <div class="faq-item">
             <h3>Which Linux distributions does Preen support?</h3>
-            <p>Preen has a desktop app for x86_64 Linux. On Debian 13 and Ubuntu or Kubuntu 26.04 and newer it is a .deb package; on Ubuntu 24.04, Fedora, Arch Linux, openSUSE and other systems with glibc 2.39 or newer it is an AppImage. The one-line installer picks the right one, and sets up the command-line engine on servers, older systems and arm64. Uninstalling system packages works with apt, dnf, pacman and zypper.</p>
+            <p>Preen has a desktop app for x86_64 Linux. On Debian 13 and Ubuntu or Kubuntu 26.04 and newer it is a .deb package; on Ubuntu 24.04, Fedora, Arch Linux, openSUSE and other systems with glibc 2.39 or newer it is an AppImage. The one-line installer picks the right one, and sets up the command-line engine on servers, older systems and arm64. On Fedora 43 and newer, the <a href="https://copr.fedorainfracloud.org/coprs/youxufkhan/preen/">COPR package</a> gives you the desktop app on x86_64 and arm64, with updates through dnf. Uninstalling system packages works with apt, dnf, pacman and zypper.</p>
           </div>
 
           <div class="faq-item">
