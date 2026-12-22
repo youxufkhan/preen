@@ -25,13 +25,15 @@ jobs:
       - run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git make g++ pkg-config dpkg-dev \
-            qt6-base-dev qt6-declarative-dev qml6-module-org-kde-kirigami qt6-svg-plugins
+            qt6-base-dev qt6-declarative-dev qml6-module-org-kde-kirigami qt6-svg-plugins \
+            qt6-declarative-dev-tools qml6-module-qttest
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: false
       - run: make deb
+      - run: QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input gui/qml/tests
       - run: |
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./build/preen_*_amd64.deb
           preen version

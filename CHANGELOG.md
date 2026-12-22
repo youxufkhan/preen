@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/youxufkhan/preen/releases/tag/v0.1.6) (2026-12-22)
+
+- **Fixed: in the desktop app, clicking a checkbox in Clean, Projects, Installers, Maintenance or an uninstall review changed how it looked but not what was selected.** An item you unticked that way was still removed if you confirmed. The review list before removal showed the real selection, and clicking the row's text worked. Affects 0.1.3 to 0.1.5; please update.
+- Failed and skipped items show their icon instead of a plain coloured square, and a cancelled clean says "Nothing removed".
+- Maintenance no longer mentions snap on systems without it.
+- Uninstall says "other package" for packages removed along with an app on Fedora, Arch and openSUSE, since these are often unused dependencies.
+
 ## [0.1.5](https://github.com/youxufkhan/preen/releases/tag/v0.1.5) (2026-12-22)
 
 - Overview no longer breaks on systems where no disk is detected, such as containers.

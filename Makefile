@@ -1,4 +1,4 @@
-VERSION ?= 0.1.5
+VERSION ?= 0.1.6
 PREFIX  ?= /usr
 B       := build
 
@@ -6,6 +6,7 @@ QT         := Qt6Widgets Qt6Quick Qt6QuickControls2 Qt6Qml Qt6Gui Qt6Core
 QT_LIBEXEC ?= $(shell pkg-config --variable=libexecdir Qt6Core)
 MOC        ?= $(QT_LIBEXEC)/moc
 RCC        ?= $(QT_LIBEXEC)/rcc
+QMLTEST    ?= $(QT_LIBEXEC)/../bin/qmltestrunner
 CXXFLAGS   ?= -O2
 CXXFLAGS   += -std=c++17 -fPIC -Wall $(shell pkg-config --cflags $(QT)) -DPREEN_VERSION='"$(VERSION)"'
 LDLIBS     ?= $(shell pkg-config --libs $(QT))
@@ -29,6 +30,7 @@ $(B)/preen-gui: gui/main.cpp $(B)/moc_engine.cpp $(B)/qrc_gui.cpp
 test:
 	go test ./...
 	@if command -v node >/dev/null; then node gui/qml/check.mjs; fi
+	@if test -x $(QMLTEST); then QT_QPA_PLATFORM=offscreen $(QMLTEST) -input gui/qml/tests; fi
 
 install: all
 	install -Dm755 $(B)/preen $(DESTDIR)$(PREFIX)/bin/preen

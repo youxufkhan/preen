@@ -41,9 +41,10 @@ func maintenanceTasks() []*Item {
 	root("dns-flush", "Flush DNS cache", "systemd-resolved", have("resolvectl"), "systemd-resolved not in use")
 	trimTimer := cmdOut("systemctl", "is-enabled", "fstrim.timer") == "enabled"
 	root("fstrim", "Trim SSDs", "tells the SSD which blocks are free", have("fstrim") && !trimTimer, "fstrim.timer already trims weekly")
-	retain := cmdOut("snap", "get", "system", "refresh.retain")
-	root("snap-retain", "Keep 2 versions of each snap", "snap keeps 3 by default; old versions use disk space",
-		have("snap") && retain != "2", "already set")
+	if have("snap") {
+		root("snap-retain", "Keep 2 versions of each snap", "snap keeps 3 by default; old versions use disk space",
+			cmdOut("snap", "get", "system", "refresh.retain") != "2", "already set")
+	}
 	return items
 }
 

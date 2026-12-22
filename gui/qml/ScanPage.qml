@@ -303,7 +303,7 @@ Kirigami.ScrollablePage {
                 case "scanning":
                 case "applying":
                 case "cancelled": return ""
-                case "done": return page.countMode ? Format.plural(page.freedCount, "task") + " done" : "Freed " + Format.bytes(page.shownFreed)
+                case "done": return page.countMode ? Format.plural(page.freedCount, "task") + " done" : page.freedCount === 0 ? "Nothing removed" : "Freed " + Format.bytes(page.shownFreed)
                 case "error": return ""
                 default: return page.countMode ? Format.plural(page.selectedCount, "task") : Format.bytes(page.selectedBytes)
                 }
@@ -380,12 +380,11 @@ Kirigami.ScrollablePage {
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
 
-                QQC2.CheckBox {
-                    checked: row.model.selected
+                ModelCheckBox {
+                    on: row.model.selected
                     enabled: !row.model.disabled && page.phase === "ready"
                     visible: row.model.result === "" && row.model.risk !== "info"
-                    nextCheckState: () => checked || !page.canSelect(row.model) ? Qt.Unchecked : Qt.Checked
-                    onToggled: page.setSelected(row.index, checked)
+                    onFlipped: page.setSelected(row.index, !row.model.selected)
                 }
                 Kirigami.Icon {
                     visible: row.model.result !== ""
@@ -393,7 +392,7 @@ Kirigami.ScrollablePage {
                           : row.model.result === "failed" ? "data-error" : "data-information"
                     color: row.model.result === "applied" ? Kirigami.Theme.positiveTextColor
                          : row.model.result === "failed" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
-                    isMask: true
+                    isMask: row.model.result === "applied" // the others have a filled background
                     implicitWidth: Kirigami.Units.iconSizes.smallMedium
                     implicitHeight: Kirigami.Units.iconSizes.smallMedium
                 }
