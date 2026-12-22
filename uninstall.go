@@ -212,9 +212,9 @@ func removalItem(a *App) *Item {
 			if n := len(it.Entries) - 1; n > 0 {
 				it.Note = fmt.Sprintf("also removes %s", plural(n, "dependent package"))
 			}
-		} else { // dnf and zypper only simulate as root
+		} else { // zypper only simulates as root
 			it.Entries = nativeEntries(b, []string{ref})
-			it.Note = "packages that need it are checked when you confirm"
+			it.Note = "refused if another package needs it"
 		}
 	case "snap":
 		it.Root, it.action = true, "snap-remove:"+ref

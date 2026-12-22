@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <unistd.h>
 
@@ -104,7 +105,9 @@ int main(int argc, char *argv[])
 {
     // One entry point for the AppImage: `preen-gui clean --dry-run`, and the root helper, run the engine.
     // Run as `preen` (the installer's symlink to the AppImage), every invocation is an engine one.
-    const bool asEngine = std::filesystem::path(argv[0]).filename() == "preen";
+    // The AppImage runtime passes the name it was started with in ARGV0; argv[0] is its own launcher.
+    const char *startedAs = std::getenv("ARGV0");
+    const bool asEngine = startedAs && std::filesystem::path(startedAs).filename() == "preen";
     if (asEngine || (argc > 1 && argv[1][0] != '-')) {
         const std::string engine = (std::filesystem::read_symlink("/proc/self/exe").parent_path() / "preen").string();
         argv[0] = const_cast<char *>(engine.c_str());

@@ -158,7 +158,7 @@ func nativeSimulate(backend, pkg string) []string {
 	case "pacman":
 		return parsePacmanRemoval(cmdOutC("pacman", "-Rs", "--print", "--print-format", "%n", pkg))
 	case "zypper":
-		return parseZypperRemoval(cmdOutC("zypper", "-n", "rm", "--dry-run", "-u", pkg))
+		return parseZypperRemoval(cmdOutC("zypper", "-n", "rm", "--dry-run", pkg))
 	}
 	return nil
 }
@@ -221,16 +221,15 @@ func checkNativeRemovable(backend, pkg string) error {
 		return fmt.Errorf("%s is not installed", pkg)
 	}
 	removed := nativeSimulate(backend, pkg)
-	if len(removed) == 0 && os.Geteuid() != 0 && backend != "pacman" {
-		// dnf and zypper refuse to simulate without root. The helper runs this same check
-		// as root, with the simulation, before anything is removed.
-		return nil
+	if len(removed) == 0 && os.Geteuid() != 0 && backend == "zypper" {
+		return nil // zypper only simulates as root: the helper runs this same check before removing
 	}
 	if !slices.Contains(removed, pkg) {
 		return fmt.Errorf("the package manager won't remove %s on its own", pkg)
 	}
 	for _, name := range removed {
-		if nativeProtected(name) {
+		// The user could not be shown what else zypper removes, so anything else is refused.
+		if nativeProtected(name) || backend == "zypper" && name != pkg {
 			return fmt.Errorf("removing %s would also remove %s", pkg, name)
 		}
 	}
@@ -247,7 +246,7 @@ func nativeRemove(backend, pkg string) error {
 	case "pacman":
 		return run("pacman", "-Rns", "--noconfirm", pkg)
 	case "zypper":
-		return run("zypper", "-n", "rm", "-u", pkg)
+		return run("zypper", "-n", "rm", pkg)
 	}
 	return fmt.Errorf("no supported package manager")
 }
