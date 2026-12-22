@@ -25,6 +25,7 @@ jobs:
         with:
           name: cli-${{ matrix.arch }}
           path: preen-linux-${{ matrix.arch }}
+          retention-days: 7
 
   # Built against Debian 13's Qt 6.8, the oldest Qt the app supports, so it also installs on newer releases.
   deb:
@@ -45,6 +46,7 @@ jobs:
         with:
           name: deb
           path: build/preen_*_amd64.deb
+          retention-days: 7
 
   appimage:
     runs-on: ubuntu-latest
@@ -66,6 +68,7 @@ jobs:
         with:
           name: appimage
           path: build/Preen-*-x86_64.AppImage
+          retention-days: 7
 
   publish:
     needs: [cli, deb, appimage]
