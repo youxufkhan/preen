@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.5](https://github.com/youxufkhan/preen/releases/tag/v0.1.5) (unreleased)
+## [0.1.5](https://github.com/youxufkhan/preen/releases/tag/v0.1.5) (2026-12-22)
 
 - Overview no longer breaks on systems where no disk is detected, such as containers.
 - The comparison with Mole now covers its new Linux command-line version.
