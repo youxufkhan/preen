@@ -109,7 +109,14 @@ wget https://github.com/youxufkhan/preen/releases/download/v0.1.5/preen_0.1.5_am
 sudo apt install ./preen_0.1.5_amd64.deb
 ```
 
-Elsewhere, download the AppImage or the command-line engine (`preen-linux-amd64`, `preen-linux-arm64`) from the [releases page](https://github.com/youxufkhan/preen/releases), or build from source (see Build below). Arch users can build the desktop app with `makepkg -si` from `packaging/arch/PKGBUILD`, and Fedora users with `rpmbuild -bb packaging/fedora/preen.spec`; both use the distribution's own Qt and Kirigami. Uninstall and Clean understand dnf, pacman and zypper as well as apt.
+On Fedora 43 or newer (x86_64 and arm64), install from [COPR](https://copr.fedorainfracloud.org/coprs/youxufkhan/preen/), so `dnf upgrade` also updates Preen:
+
+```bash
+sudo dnf copr enable youxufkhan/preen
+sudo dnf install preen
+```
+
+Elsewhere, download the AppImage or the command-line engine (`preen-linux-amd64`, `preen-linux-arm64`) from the [releases page](https://github.com/youxufkhan/preen/releases), or build from source (see Build below). Arch users can build the desktop app with `makepkg -si` from `packaging/arch/PKGBUILD`. The Arch and Fedora packages use the distribution's own Qt and Kirigami. Uninstall and Clean understand dnf, pacman and zypper as well as apt.
 
 Then open **Preen** from the app menu, or use the terminal:
 
