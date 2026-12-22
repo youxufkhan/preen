@@ -105,8 +105,8 @@ curl -fsSL https://preen.yousufkhan.uk/install.sh | sh
 Or install the package manually on Debian 13, or Ubuntu or Kubuntu 26.04 or newer (it needs Qt 6.8 and KDE Kirigami 6):
 
 ```bash
-wget https://github.com/youxufkhan/preen/releases/download/v0.1.4/preen_0.1.4_amd64.deb
-sudo apt install ./preen_0.1.4_amd64.deb
+wget https://github.com/youxufkhan/preen/releases/download/v0.1.5/preen_0.1.5_amd64.deb
+sudo apt install ./preen_0.1.5_amd64.deb
 ```
 
 Elsewhere, download the AppImage or the command-line engine (`preen-linux-amd64`, `preen-linux-arm64`) from the [releases page](https://github.com/youxufkhan/preen/releases), or build from source (see Build below). Arch users can build the desktop app with `makepkg -si` from `packaging/arch/PKGBUILD`, and Fedora users with `rpmbuild -bb packaging/fedora/preen.spec`; both use the distribution's own Qt and Kirigami. Uninstall and Clean understand dnf, pacman and zypper as well as apt.
