@@ -105,8 +105,8 @@ curl -fsSL https://preen.yousufkhan.uk/install.sh | sh
 Or install the package manually on Debian 13, or Ubuntu or Kubuntu 26.04 or newer (it needs Qt 6.8 and KDE Kirigami 6):
 
 ```bash
-wget https://github.com/youxufkhan/preen/releases/download/v0.1.5/preen_0.1.5_amd64.deb
-sudo apt install ./preen_0.1.5_amd64.deb
+wget https://github.com/youxufkhan/preen/releases/download/v0.1.6/preen_0.1.6_amd64.deb
+sudo apt install ./preen_0.1.6_amd64.deb
 ```
 
 On Fedora 43 or newer (x86_64 and arm64), install from [COPR](https://copr.fedorainfracloud.org/coprs/youxufkhan/preen/), so `dnf upgrade` also updates Preen:

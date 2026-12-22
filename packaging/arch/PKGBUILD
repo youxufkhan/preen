@@ -12,7 +12,7 @@ options=('!debug')
 makedepends=('go' 'pkgconf')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # The checksum exists only once the tag does: run updpkgsums after each release.
-sha256sums=('SKIP')
+sha256sums=('1d488a1c15167dec84e3e8e5daa8ba2f59bfcf2af09b90f20914b976f8cdb76b')
 
 build() {
   cd "$pkgname-$pkgver"
