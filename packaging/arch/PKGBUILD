@@ -11,8 +11,8 @@ optdepends=('qqc2-desktop-style: native Plasma look for the desktop app')
 options=('!debug')
 makedepends=('go' 'pkgconf')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-# The checksum exists only once the tag does: run updpkgsums before publishing to the AUR.
-sha256sums=('SKIP')
+# The checksum exists only once the tag does: run updpkgsums after each release.
+sha256sums=('6e578ab8169207ae1ce785197f59baa0cd4b495121ccdcbabc7e890780acfbe5')
 
 build() {
   cd "$pkgname-$pkgver"
