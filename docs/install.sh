@@ -9,7 +9,7 @@
 set -e
 
 REPO="youxufkhan/preen"
-FALLBACK_TAG="v0.1.3"
+FALLBACK_TAG="v0.1.4"
 
 # ANSI colors
 RED='\033[0;31m'
@@ -95,13 +95,13 @@ if [ "$(id -u)" -ne 0 ]; then
     fi
 fi
 
-# The desktop .deb needs Qt 6.10 and KDE Kirigami 6 from the distribution
-# (Ubuntu and Kubuntu 26.04 or newer). Anything else gets the command-line engine.
+# The desktop .deb needs Qt 6.8 and KDE Kirigami 6 from the distribution
+# (Debian 13, Ubuntu and Kubuntu 26.04 or newer).
 deb_supported() {
     command -v apt-get >/dev/null 2>&1 && [ -f /etc/debian_version ] || return 1
     QT_CANDIDATE=$(apt-cache policy libqt6core6t64 2>/dev/null | awk '/Candidate:/ {print $2}')
     [ -n "$QT_CANDIDATE" ] && [ "$QT_CANDIDATE" != "(none)" ] || return 1
-    dpkg --compare-versions "$QT_CANDIDATE" ge 6.10 || return 1
+    dpkg --compare-versions "$QT_CANDIDATE" ge 6.8 || return 1
     apt-cache show qml6-module-org-kde-kirigami >/dev/null 2>&1
 }
 
