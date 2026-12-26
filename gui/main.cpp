@@ -39,7 +39,7 @@ static QString preenPath()
 // The argv prefix that starts the engine. Inside a Flatpak it has to see the real system, so it
 // runs on the host from the app's own install folder, never inside the sandbox, where it would
 // scan the runtime's files. --watch-bus stops the host engine if flatpak-spawn is killed.
-// shortcut: with a --user install that binary is the user's own, the same limit as the AppImage.
+// With a --user install that binary is the user's own, so the engine refuses admin actions (helper.go).
 static QStringList engineCommand()
 {
     const QString info = QStringLiteral("/.flatpak-info");

@@ -2,7 +2,7 @@
 
 ## [0.1.7](https://github.com/youxufkhan/preen/releases/tag/v0.1.7) (2026-12-26)
 
-- New: a single-file Flatpak on the releases page (x86_64). It is not on Flathub. It needs full access to your system to clean it, so the Flatpak sandbox does not protect you, and it does not update itself. Tested on Fedora 45 KDE only; removing system packages is untested on atomic desktops such as Kinoite and Bazzite.
+- New: a single-file Flatpak on the releases page (x86_64). It is not on Flathub. It needs full access to your system to clean it, so the Flatpak sandbox does not protect you, and it does not update itself. Admin actions work only with a system-wide install (`flatpak install --system`). Tested on Fedora 45 KDE only; removing system packages is untested on atomic desktops such as Kinoite and Bazzite.
 
 ## [0.1.6](https://github.com/youxufkhan/preen/releases/tag/v0.1.6) (2026-12-22)
 
