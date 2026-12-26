@@ -105,8 +105,8 @@ curl -fsSL https://preen.yousufkhan.uk/install.sh | sh
 Or install the package manually on Debian 13, or Ubuntu or Kubuntu 26.04 or newer (it needs Qt 6.8 and KDE Kirigami 6):
 
 ```bash
-wget https://github.com/youxufkhan/preen/releases/download/v0.1.6/preen_0.1.6_amd64.deb
-sudo apt install ./preen_0.1.6_amd64.deb
+wget https://github.com/youxufkhan/preen/releases/download/v0.1.7/preen_0.1.7_amd64.deb
+sudo apt install ./preen_0.1.7_amd64.deb
 ```
 
 On Fedora 43 or newer (x86_64 and arm64), install from [COPR](https://copr.fedorainfracloud.org/coprs/youxufkhan/preen/), so `dnf upgrade` also updates Preen:
@@ -115,6 +115,15 @@ On Fedora 43 or newer (x86_64 and arm64), install from [COPR](https://copr.fedor
 sudo dnf copr enable youxufkhan/preen
 sudo dnf install preen
 ```
+
+A Flatpak (x86_64) is also on the [releases page](https://github.com/youxufkhan/preen/releases). It is not on Flathub and does not update itself. It needs full access to your system to clean it, so the sandbox does not protect you. Install it system-wide, because a `--user` install cannot do admin actions:
+
+```bash
+flatpak install --system ./Preen-0.1.7-x86_64.flatpak
+flatpak run uk.yousufkhan.preen
+```
+
+Tested on Fedora 45 KDE only. Removing system packages is untested on atomic desktops such as Kinoite and Bazzite.
 
 Elsewhere, download the AppImage or the command-line engine (`preen-linux-amd64`, `preen-linux-arm64`) from the [releases page](https://github.com/youxufkhan/preen/releases), or build from source (see Build below). Arch users can build the desktop app with `makepkg -si` from `packaging/arch/PKGBUILD`. The Arch and Fedora packages use the distribution's own Qt and Kirigami. Uninstall and Clean understand dnf, pacman and zypper as well as apt.
 
