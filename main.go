@@ -6,7 +6,7 @@ import (
 	"os"
 )
 
-var version = "0.1.6"
+var version = "0.1.7"
 
 const usageText = `Preen: clean, uninstall, analyze and monitor Linux.
 
@@ -28,7 +28,20 @@ Every command that removes something accepts --dry-run, --yes and --json.
 Run without sudo; Preen asks for your password only for system items.
 `
 
+// sandboxMarker exists only inside a Flatpak, where the engine would clean the runtime's files
+// instead of the system's. The app runs it on the host.
+var sandboxMarker = "/.flatpak-info"
+
+func sandboxed() bool {
+	_, err := os.Stat(sandboxMarker)
+	return err == nil
+}
+
 func main() {
+	if sandboxed() {
+		fmt.Fprintln(os.Stderr, "preen: refusing to run inside a Flatpak sandbox")
+		os.Exit(1)
+	}
 	if len(os.Args) < 2 {
 		fmt.Print(usageText)
 		return

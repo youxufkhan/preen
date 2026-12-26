@@ -67,8 +67,28 @@ jobs:
           name: appimage
           path: build/Preen-*-x86_64.AppImage
 
+  # A single-file download, not a Flathub build (see packaging/flatpak/build.sh).
+  flatpak:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq flatpak
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 # Flatpak's sandbox needs user namespaces
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.kde.Platform//6.12 org.kde.Sdk//6.12
+      - run: VERSION=${GITHUB_REF_NAME#v} sh packaging/flatpak/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: build/Preen-*-x86_64.flatpak
+
   publish:
-    needs: [cli, deb, appimage]
+    needs: [cli, deb, appimage, flatpak]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

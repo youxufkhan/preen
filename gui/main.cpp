@@ -13,6 +13,8 @@
 #include <QStandardPaths>
 #include <QTimer>
 
+#include <QSettings>
+#include <vector>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -20,13 +22,33 @@
 #include <unistd.h>
 
 // The engine binary is installed next to preen-gui; fall back to $PATH.
+static QString siblingPath()
+{
+    return QFileInfo(QStringLiteral("/proc/self/exe")).canonicalPath() + QStringLiteral("/preen");
+}
+
 static QString preenPath()
 {
-    const QString local = QCoreApplication::applicationDirPath() + QStringLiteral("/preen");
+    const QString local = siblingPath();
     if (QFileInfo(local).isExecutable())
         return local;
     const QString found = QStandardPaths::findExecutable(QStringLiteral("preen"));
     return found.isEmpty() ? QStringLiteral("preen") : found;
+}
+
+// The argv prefix that starts the engine. Inside a Flatpak it has to see the real system, so it
+// runs on the host from the app's own install folder, never inside the sandbox, where it would
+// scan the runtime's files. --watch-bus stops the host engine if flatpak-spawn is killed.
+// shortcut: with a --user install that binary is the user's own, the same limit as the AppImage.
+static QStringList engineCommand()
+{
+    const QString info = QStringLiteral("/.flatpak-info");
+    if (!QFileInfo::exists(info))
+        return {preenPath()};
+    const QString app = QSettings(info, QSettings::IniFormat).value(QStringLiteral("Instance/app-path")).toString();
+    if (app.isEmpty())
+        return {QStringLiteral("preen-not-found")}; // never fall back to whatever "preen" the host has
+    return {QStringLiteral("flatpak-spawn"), QStringLiteral("--host"), QStringLiteral("--watch-bus"), app + QStringLiteral("/bin/preen")};
 }
 
 Engine::Engine(QObject *parent)
@@ -81,9 +103,11 @@ void Engine::run(const QStringList &args)
         m_proc = nullptr;
         p->deleteLater();
         Q_EMIT runningChanged();
-        Q_EMIT finished(-1, QStringLiteral("Could not start the preen engine (%1)").arg(preenPath()));
+        Q_EMIT finished(-1, QStringLiteral("Could not start the preen engine (%1)").arg(engineCommand().join(QLatin1Char(' '))));
     });
-    p->start(preenPath(), full);
+    QStringList command = engineCommand();
+    const QString program = command.takeFirst();
+    p->start(program, command + full);
     Q_EMIT runningChanged();
 }
 
@@ -109,17 +133,24 @@ int main(int argc, char *argv[])
     const char *startedAs = std::getenv("ARGV0");
     const bool asEngine = startedAs && std::filesystem::path(startedAs).filename() == "preen";
     if (asEngine || (argc > 1 && argv[1][0] != '-')) {
-        const std::string engine = (std::filesystem::read_symlink("/proc/self/exe").parent_path() / "preen").string();
-        argv[0] = const_cast<char *>(engine.c_str());
-        execv(engine.c_str(), argv);
-        perror(engine.c_str());
+        std::vector<QByteArray> command;
+        // Never search $PATH here: in the AppImage, "preen" there is the AppImage itself and would loop.
+        const bool flatpak = QFile::exists(QStringLiteral("/.flatpak-info"));
+        for (const QString &part : flatpak ? engineCommand() : QStringList{siblingPath()})
+            command.push_back(QFile::encodeName(part));
+        std::vector<char *> full;
+        for (QByteArray &part : command)
+            full.push_back(part.data());
+        full.insert(full.end(), argv + 1, argv + argc + 1); // includes the closing null
+        execvp(full[0], full.data());
+        perror(full[0]);
         return 127;
     }
 
     QApplication app(argc, argv); // QApplication, not QGuiApplication: the KDE desktop style draws with QStyle
     app.setApplicationName(QStringLiteral("preen"));
     app.setApplicationDisplayName(QStringLiteral("Preen"));
-    app.setDesktopFileName(QStringLiteral("preen"));
+    app.setDesktopFileName(qEnvironmentVariable("FLATPAK_ID", QStringLiteral("preen")));
     app.setApplicationVersion(QStringLiteral(PREEN_VERSION));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("preen"), QIcon(QStringLiteral(":/preen.svg"))));
     // Icon themes without KDE's names (Adwaita, Yaru) or no theme at all: use the bundled Breeze copies.
