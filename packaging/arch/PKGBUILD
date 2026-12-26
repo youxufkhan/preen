@@ -1,6 +1,6 @@
 # Maintainer: Yousuf Khan <https://github.com/youxufkhan>
 pkgname=preen
-pkgver=0.1.6
+pkgver=0.1.7
 pkgrel=1
 pkgdesc='Clean, uninstall, analyze and monitor Linux, with every change shown for review first'
 arch=('x86_64' 'aarch64')

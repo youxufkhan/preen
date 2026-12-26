@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 
 	"preen/internal/safe"
 )
@@ -36,10 +37,30 @@ func helperCommand(self, appimage, appdir string, root bool, actions []string) [
 	return append([]string{"pkexec", self}, args...)
 }
 
+var errUserFlatpak = errors.New("administrator actions need a system-wide install: run `flatpak uninstall --user uk.yousufkhan.preen`, then `flatpak install --system` with the downloaded .flatpak file")
+
+// userFlatpak reports whether path is Preen inside a per-user Flatpak install, whose files any
+// program running as the user can change, so root must not run them. Not a hard boundary (such a
+// program could replace this check too); it moves admin use to the root-owned system install.
+func userFlatpak(path string) bool {
+	if !strings.Contains(path, "/app/uk.yousufkhan.preen/") {
+		return false
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		return true
+	}
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	return !ok || st.Uid != 0
+}
+
 func runHelper(actions []string) (map[string]Event, error) {
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
+	}
+	if os.Geteuid() != 0 && userFlatpak(self) {
+		return nil, errUserFlatpak
 	}
 	argv := helperCommand(self, os.Getenv("APPIMAGE"), os.Getenv("APPDIR"), os.Geteuid() == 0, actions)
 	cmd := exec.Command(argv[0], argv[1:]...)
